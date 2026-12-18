@@ -355,7 +355,7 @@ def card_popup(k: Kanban_ST, id: Id_T) -> Html:
                     + close_x
                     + escape_catcher()
                 input class="cf" type="hidden" name="card" value=id
-                + card_field(title_input(c.title))
+                + PICK.given({"id": id}).sending(title_keys(card_field(title_input(c.title))), "keyup[key=='Enter']", "", "")
                 div class="pop-body":
                     div class="pop-main":
                         + note_html(c.note)
@@ -423,7 +423,7 @@ def throw_popup(k: Kanban_ST, id: Id_T) -> Html:
                     + keep
                     + throw
 
-# The column's title, in a box that closes the popup at Enter (the title, changed, is sent as it is left).
+# A card's or a column's title, in a box that closes the popup at Enter (the title, changed, is sent as it is left).
 def title_keys(title: Html) -> Html:
     html:
         div class="title-keys":
@@ -565,6 +565,7 @@ if __name__ == "__main__":
     assert "name=\"note\"" in editing and not ("Delete this card?" in editing)
     assert "data-hx-trigger=\"change\"" in editing and "data-hx-include=\".cf\"" in editing   # the card saves as it is changed
     assert "Description" in editing and "Comments" in editing and "name=\"due\"" in editing
+    assert "key=='Enter'" in editing.replace("&#x27;", "'") and "data-hx-put=\"/picked\"" in editing   # Enter in the title closes the popup
     a.answer("PUT", "/cards", "card=card-7&title=Review+the+spec&l-blue=on&l-red=on&note=With+Ann")
     assert a.model.board.cards["card-7"].title == "Review the spec" and a.model.board.cards["card-7"].labels == ["red", "blue"]
     a.answer("DELETE", "/cards", "card=card-7")
