@@ -81,6 +81,12 @@ def edit_card(p: Kanban_Page, c: Asked) -> str:
     p.play(card_dated(edited, id, c.value("due"), c.value("complete") == "on"))
     return ""
 
+# Enter in the card's title: the card as its popup has it, and the popup closed.
+def edit_card_and_close(p: Kanban_Page, c: Asked) -> str:
+    edit_card(p, c)
+    p.play(picked(p.board, ""))
+    return ""
+
 def add_comment(p: Kanban_Page, c: Asked) -> str:
     p.play(comment_added(p.board, c.value("card"), c.value("text"), now_text()))
     return ""
@@ -91,6 +97,12 @@ def add_column(p: Kanban_Page, c: Asked) -> str:
 
 def edit_column(p: Kanban_Page, c: Asked) -> str:
     p.play(column_edited(p.board, c.value("column"), c.value("title").strip()))
+    return ""
+
+# Enter in the column's title: the title, and the popup closed.
+def edit_column_and_close(p: Kanban_Page, c: Asked) -> str:
+    edit_column(p, c)
+    p.play(picked(p.board, ""))
     return ""
 
 def throw_column(p: Kanban_Page, c: Asked) -> str:
@@ -134,9 +146,11 @@ def cancel(p: Kanban_Page, c: Asked) -> str:
 let CANCEL: Action = Action(DELETE, "/picked", cancel)
 let ADD_CARD: Action = Action(CREATE, "/cards", add_card)
 let EDIT_CARD: Action = Action(UPDATE, "/cards", edit_card)
+let CARD_DONE: Action = Action(UPDATE, "/cards/done", edit_card_and_close)
 let COMMENT_ADD: Action = Action(CREATE, "/comments", add_comment)
 let ADD_COLUMN: Action = Action(CREATE, "/columns", add_column)
 let EDIT_COLUMN: Action = Action(UPDATE, "/columns", edit_column)
+let COLUMN_DONE: Action = Action(UPDATE, "/columns/done", edit_column_and_close)
 let THROW_COLUMN: Action = Action(DELETE, "/columns", throw_column)
 
 # ---- The clicks the drawing sends ----
@@ -322,6 +336,11 @@ def checklist_html(id: Id_T, c: Card_T) -> Html:
 # field, where Escape would lose what is typed and not yet sent).
 const CLOSE_ON: str = "click target:div.modal"
 
+# Enter in a card's or a column's title closes the popup, sending the title with it (changed, it is also
+# sent as it is left). At the key's going down: the title's change redraws the popup, and the box it was
+# typed in is gone by the time the key comes up.
+const ENTER: str = "keydown[key=='Enter']"
+
 # What hears Escape, anywhere in the page, while a popup is open: it sends CANCEL.
 def escape_catcher() -> Html:
     let e: Html = bare_span()
@@ -355,7 +374,7 @@ def card_popup(k: Kanban_ST, id: Id_T) -> Html:
                     + close_x
                     + escape_catcher()
                 input class="cf" type="hidden" name="card" value=id
-                + PICK.given({"id": id}).sending(title_keys(card_field(title_input(c.title))), "keyup[key=='Enter']", "", "")
+                + CARD_DONE.sending(title_keys(card_field(title_input(c.title))), ENTER, "", ".cf")
                 div class="pop-body":
                     div class="pop-main":
                         + note_html(c.note)
@@ -392,7 +411,7 @@ def column_editor(k: Kanban_ST, id: Id_T) -> Html:
 def column_popup(k: Kanban_ST, id: Id_T) -> Html:
     let col: Column_T = k.columns[column_at(k, id)]
     let title: Html = EDIT_COLUMN.given({"column": id}).when_changed(column_title_input(col.title))
-    let keys: Html = PICK.given({"id": id}).sending(title_keys(title), "keyup[key=='Enter']", "", "")
+    let keys: Html = COLUMN_DONE.given({"column": id}).sending(title_keys(title), ENTER, "", "find input")
     let close_x: Html = PICK.given({"id": id}).button("×", "", "close-x")
     html:
         div class="modal":
@@ -423,7 +442,7 @@ def throw_popup(k: Kanban_ST, id: Id_T) -> Html:
                     + keep
                     + throw
 
-# A card's or a column's title, in a box that closes the popup at Enter (the title, changed, is sent as it is left).
+# A card's or a column's title, in a box that closes the popup at Enter (ENTER).
 def title_keys(title: Html) -> Html:
     html:
         div class="title-keys":
@@ -464,7 +483,7 @@ let SHOW: Action = Action(READ, "/all", page_of)
 
 
 def app() -> App_Of[Kanban_Page]:
-    return App_Of[Kanban_Page](Kanban_Page(), [SHOW, PICK, CANCEL, NAME_LABEL, NAMING, CHECK_ADD, CHECK_TOGGLE, CHECK_THROW, COMMENT_ADD, ADD_CARD, EDIT_CARD, ADD_COLUMN, EDIT_COLUMN, THROW_COLUMN] + drag_actions[Kanban_Page, Kanban_ST](drags, to_html, state, play))
+    return App_Of[Kanban_Page](Kanban_Page(), [SHOW, PICK, CANCEL, NAME_LABEL, NAMING, CHECK_ADD, CHECK_TOGGLE, CHECK_THROW, COMMENT_ADD, ADD_CARD, EDIT_CARD, CARD_DONE, ADD_COLUMN, EDIT_COLUMN, COLUMN_DONE, THROW_COLUMN] + drag_actions[Kanban_Page, Kanban_ST](drags, to_html, state, play))
 
 # A card's editor is a popup over the board: the backdrop, and the editor centred on it.
 const MODAL_CSS: str = """
@@ -565,12 +584,13 @@ if __name__ == "__main__":
     assert "name=\"note\"" in editing and not ("Delete this card?" in editing)
     assert "data-hx-trigger=\"change\"" in editing and "data-hx-include=\".cf\"" in editing   # the card saves as it is changed
     assert "Description" in editing and "Comments" in editing and "name=\"due\"" in editing
-    assert "key=='Enter'" in editing.replace("&#x27;", "'") and "data-hx-put=\"/picked\"" in editing   # Enter in the title closes the popup
+    assert "keydown[key=='Enter']" in editing.replace("&#x27;", "'") and "data-hx-put=\"/cards/done\"" in editing   # Enter in the title closes the popup
     a.answer("PUT", "/cards", "card=card-7&title=Review+the+spec&l-blue=on&l-red=on&note=With+Ann")
     assert a.model.board.cards["card-7"].title == "Review the spec" and a.model.board.cards["card-7"].labels == ["red", "blue"]
     a.answer("DELETE", "/cards", "card=card-7")
     assert "card-7" in a.model.board.cards                          # a card goes only by the bin
-    a.answer("PUT", "/picked", "id=card-7")
+    a.answer("PUT", "/cards/done", "card=card-7&title=Review+the+specs&l-red=on&note=With+Ann")   # Enter in the title
+    assert a.model.board.picked == "" and a.model.board.cards["card-7"].title == "Review the specs"
 
     a.answer("POST", "/columns", "")
     assert len(a.model.board.columns) == 4 and a.model.board.picked == "column-8"
@@ -580,7 +600,8 @@ if __name__ == "__main__":
     assert "name=\"limit\"" not in a.answer("GET", "/all", "")
     a.answer("PUT", "/columns", "column=column-8&title=Review")
     assert a.model.board.columns[3].title == "Review"
-    a.answer("PUT", "/picked", "id=column-8")
+    a.answer("PUT", "/columns/done", "column=column-8&title=Reviews")                 # Enter in the title
+    assert a.model.board.columns[3].title == "Reviews"
     assert a.model.board.picked == ""
     a.answer("DELETE", "/columns", "column=done")
     assert len(a.model.board.columns) == 3 and not ("card-4" in a.model.board.cards)
