@@ -1,0 +1,639 @@
+#!/usr/bin/env ady2nim
+"""kanban_controller -- the kanban board in the browser: the page, and what it may do to it
+(kanban_model.ady). The drawing is kanban_view.ady's, given the clicks to send.
+
+What the page may do is the actions (the stdlib's model_app.ady): a card or a column picked to
+edit; a card added, edited, thrown away; a column added, edited, thrown away with its cards (each
+thrown by the bin, asked first); a card's checklist; and the drag's two from `drag_actions`. make
+writes the server from `app()` and `shell_text()`:
+
+    make server-app [PORT=n]          then open http://127.0.0.1:8849/
+    make test                  the model's tests, the view's and this file's: the page and the requests, no server
+"""
+from kanban_model import Kanban_Page, Kanban_ST, Card_T, Check_T, Column_T, Id_T, LABELS, new_kanban, check_added, check_toggled, check_thrown, checks_done, picked, card_added, card_edited, card_dated, comment_added, overdue, Comment_T, card_thrown, column_added, column_edited, column_thrown, column_at, column_of, NEW_COLUMN, NEW_CARD, cancelled, column_dropped, label_name, label_named, naming_toggled
+from kanban_view import drags, drawing, Click_Actions_T, label_colour, topbar, today_iso
+from commands import CREATE, READ, UPDATE, DELETE
+from model_app import Action_Of, App_Of, Asked, drag_actions
+from server_page import problem_paragraph, DRAG_SCRIPT
+from style import Look, Rule, Style
+from date import Date_T, to_iso
+from times nimport getTime, toUnix
+
+class Page_View:
+    style "":
+        body:                   margin="1.2em" background_color="#f4f5f7" font_family="system-ui, -apple-system, Segoe UI, sans-serif" color="#1f2937"
+        h1:                     font_size="1.5em" margin="0 0 0.2em 0"
+        header.topbar:          display="flex" align_items="center" gap="16px" margin="0 -1.2em 1.2em" padding="12px 20px" background_color="#0f1e33" color="white"
+        header.topbar span.brand: font_size="1.1em" font_weight=700
+        header.topbar span.by:  font_size="0.85em" color="#a9b8cc"
+        p.note:                 margin="0.2em 0 0.6em 0" color="#6b7280" max_width="60em"
+        div.bar:                display="flex" gap="0.5em" margin="0.4em 0"
+        button:                 padding="0.35em 0.9em" border="1px solid #cbd5e1" border_radius="6px" background="white" cursor="pointer" font="inherit"
+        button.main:            background="#3b82f6" border="1px solid #3b82f6" color="white"
+        button.danger:          color="#b42318" border="1px solid #f3b4b0"
+        div.work:               display="flex" gap="1.2em" align_items="flex-start" flex_wrap="wrap"
+        svg.kanban:             display="block" user_select="none" background="white" border_radius="12px" box_shadow="0 1px 3px rgba(15,23,42,0.08)"
+        aside.editor:           width="270px" background="white" border_radius="12px" padding="1em" box_shadow="0 1px 3px rgba(15,23,42,0.08)"
+        aside.editor h2:        font_size="1.05em" margin="0 0 0.6em 0"
+        aside.editor p:         color="#6b7280" margin="0.3em 0"
+        aside.editor label:     display="block" font_size="0.85em" color="#4b5563" margin="0.6em 0 0.2em 0"
+        aside.editor input:     width="100%" box_sizing="border-box" padding="0.4em" border="1px solid #cbd5e1" border_radius="6px" font="inherit"
+        aside.editor textarea:  width="100%" box_sizing="border-box" padding="0.4em" border="1px solid #cbd5e1" border_radius="6px" font="inherit"
+        aside.editor select:    width="100%" padding="0.4em" border="1px solid #cbd5e1" border_radius="6px" font="inherit"
+        div.actions:            display="flex" gap="0.5em" margin_top="0.9em" flex_wrap="wrap"
+        div.checks:             margin_top="1em"
+        div.check:              display="flex" gap="0.4em" align_items="center" margin="0.3em 0"
+        div.check button.done:  color="#6b7280"
+        aside.editor label.tick: display="flex" gap="0.4em" align_items="center" margin="0.2em 0" color="#1f2937"
+        aside.editor label.tick input: width="auto" margin="0" padding="0"
+        span.swatch:            display="inline-block" width="0.8em" height="0.8em" border_radius="3px" margin="0 0.4em 0 0" vertical_align="middle"
+
+let page_view: Page_View = Page_View()
+
+type Action is Action_Of[Kanban_Page]
+
+def pick(p: Kanban_Page, c: Asked) -> str:
+    p.play(picked(p.board, c.value("id")))
+    return ""
+
+def add_card(p: Kanban_Page, c: Asked) -> str:
+    p.play(card_added(p.board, c.value("column")))
+    return ""
+
+# The colours ticked in the card's form: each one is sent as a field "l-<colour>" with the value "on".
+def ticked_labels(c: Asked) -> []str:
+    var out: []str = []
+    for l in LABELS:
+        if l != "" and c.value("l-" + l) == "on":
+            out.append(l)
+    return out
+
+# Now, "yyyy-mm-dd hh:mm", by the server's clock (UTC).
+def now_text() -> str:
+    let secs: int = int(toUnix(getTime()))
+    let minutes: int = (secs % 86400) // 60
+    return to_iso(Date_T(secs // 86400)) + f" {minutes // 60:02d}:{minutes % 60:02d}"
+
+# The card as its popup has it: every field of the popup comes along (title, labels, note, days).
+def edit_card(p: Kanban_Page, c: Asked) -> str:
+    let id: Id_T = c.value("card")
+    let edited: Kanban_ST = card_edited(p.board, id, c.value("title").strip(), ticked_labels(c), c.value("note").strip())
+    p.play(card_dated(edited, id, c.value("due"), c.value("complete") == "on"))
+    return ""
+
+def add_comment(p: Kanban_Page, c: Asked) -> str:
+    p.play(comment_added(p.board, c.value("card"), c.value("text"), now_text()))
+    return ""
+
+def add_column(p: Kanban_Page, c: Asked) -> str:
+    p.play(column_added(p.board))
+    return ""
+
+def edit_column(p: Kanban_Page, c: Asked) -> str:
+    p.play(column_edited(p.board, c.value("column"), c.value("title").strip()))
+    return ""
+
+def throw_column(p: Kanban_Page, c: Asked) -> str:
+    p.play(column_thrown(p.board, c.value("column")))
+    return ""
+
+def add_check(p: Kanban_Page, c: Asked) -> str:
+    p.play(check_added(p.board, c.value("card"), c.value("text")))
+    return ""
+
+def toggle_check(p: Kanban_Page, c: Asked) -> str:
+    p.play(check_toggled(p.board, c.value("card"), c.number_value("index")))
+    return ""
+
+def throw_check(p: Kanban_Page, c: Asked) -> str:
+    p.play(check_thrown(p.board, c.value("card"), c.number_value("index")))
+    return ""
+
+# The name of a label (field "label", its colour; field "name", "" for none), and the popup's switch between the labels and their names.
+def name_label(p: Kanban_Page, c: Asked) -> str:
+    p.play(label_named(p.board, c.value("label"), c.value("name")))
+    return ""
+
+def toggle_naming(p: Kanban_Page, c: Asked) -> str:
+    p.play(naming_toggled(p.board))
+    return ""
+
+let NAME_LABEL: Action = Action(UPDATE, "/labels", name_label)
+let NAMING: Action = Action(UPDATE, "/naming", toggle_naming)
+let CHECK_ADD: Action = Action(CREATE, "/checks", add_check)
+let CHECK_TOGGLE: Action = Action(UPDATE, "/checks", toggle_check)
+let CHECK_THROW: Action = Action(DELETE, "/checks", throw_check)
+let PICK: Action = Action(UPDATE, "/picked", pick)
+
+# Escape in a popup: it closes, what was typed and not yet sent is dropped, and a card or column just added
+# is taken away again.
+def cancel(p: Kanban_Page, c: Asked) -> str:
+    p.play(cancelled(p.board))
+    return ""
+
+let CANCEL: Action = Action(DELETE, "/picked", cancel)
+let ADD_CARD: Action = Action(CREATE, "/cards", add_card)
+let EDIT_CARD: Action = Action(UPDATE, "/cards", edit_card)
+let COMMENT_ADD: Action = Action(CREATE, "/comments", add_comment)
+let ADD_COLUMN: Action = Action(CREATE, "/columns", add_column)
+let EDIT_COLUMN: Action = Action(UPDATE, "/columns", edit_column)
+let THROW_COLUMN: Action = Action(DELETE, "/columns", throw_column)
+
+# ---- The clicks the drawing sends ----
+
+def picking(id: Id_T, e: Html) -> Html:
+    return PICK.given({"id": id}).sending(e)
+
+def adding_card(column: Id_T, e: Html) -> Html:
+    return ADD_CARD.given({"column": column}).sending(e)
+
+def adding_column(e: Html) -> Html:
+    return ADD_COLUMN.sending(e)
+
+# The drawing of K, its shapes sending their clicks: what the page shows, and what the drag engine draws.
+def to_html(k: Kanban_ST) -> Html:
+    var clicks: Click_Actions_T
+    clicks.pick = picking
+    clicks.add_card = adding_card
+    clicks.add_column = adding_column
+    return drawing(k, clicks)
+
+# ---- The editor, beside the board ----
+
+# A label as a pill in its colour, with its box: the pill is the label's name, ticked when the card has it.
+# A field of the card's popup: when it changes it sends the card, with every field of the popup (class cf).
+def card_field(e: Html) -> Html:
+    return EDIT_CARD.sending(e, "change", "", ".cf")
+
+def tick_input(field: str, chosen: bool) -> Html:
+    if chosen:
+        html:
+            input class="cf" type="checkbox" name=field value="on" checked="checked"
+    else:
+        html:
+            input class="cf" type="checkbox" name=field value="on"
+
+# A label as a pill in its colour, with its box: ticked when the card has it; it reads its name, or its colour.
+def label_check(label: str, name: str, chosen: bool) -> Html:
+    let tint: str = f"background:{label_colour(label)}55"
+    let box: Html = card_field(tick_input(f"l-{label}", chosen))
+    html:
+        label class="tick" style=tint:
+            + box
+            span: (name if name != "" else label)
+
+# A label's name to edit, beside its colour: it is saved when it changes.
+def name_row(label: str, name: str) -> Html:
+    let tint: str = f"background:{label_colour(label)}"
+    let field: Html = NAME_LABEL.given({"label": label}).when_changed(name_input(label, name))
+    html:
+        div class="name-row":
+            span class="swatch" style=tint
+            + field
+
+def name_input(label: str, name: str) -> Html:
+    html:
+        input type="text" name="name" value=name placeholder=label aria_label=f"Name of the {label} label"
+
+# The card's title; a card not yet named shows an empty box, focused, so that what is typed is its name.
+def title_input(title: str) -> Html:
+    if title == NEW_CARD:
+        html:
+            input class="cf title-box" type="text" name="title" aria_label="Card title" value="" placeholder=NEW_CARD autofocus="autofocus"
+    else:
+        html:
+            input class="cf title-box" type="text" name="title" aria_label="Card title" value=title
+
+# The small icons before the popup's headings: lines for the description, a ticked box for the checklist.
+def lines_icon() -> Html:
+    html:
+        svg class="head-icon" viewBox="0 0 16 16" width="16" height="16":
+            line x1="2" y1="4" x2="14" y2="4"
+            line x1="2" y1="7" x2="14" y2="7"
+            line x1="2" y1="10" x2="14" y2="10"
+            line x1="2" y1="13" x2="9" y2="13"
+
+def tick_icon() -> Html:
+    html:
+        svg class="head-icon" viewBox="0 0 16 16" width="16" height="16":
+            rect x="2" y="2" width="12" height="12" rx="2.5" fill="none"
+            polyline points="5,8.2 7.2,10.4 11,5.8" fill="none"
+
+# The description: read as text, with Edit beside its heading; Edit opens the box to change it, Save sends it.
+def note_html(note: str) -> Html:
+    let save: Html = EDIT_CARD.sending(save_button(), "click", "", ".cf")
+    let shown: Html = (note_text(note) if note != "" else note_empty())
+    html:
+        div class="note-part":
+            details class="note-box":
+                summary:
+                    h3:
+                        + lines_icon()
+                        span: "Description"
+                    span class="edit-btn": "Edit"
+                + card_field(note_input(note))
+                + save
+            + shown
+
+def save_button() -> Html:
+    html:
+        button type="button" class="main": "Save"
+
+def note_text(note: str) -> Html:
+    html:
+        p class="note-view": note
+
+def note_empty() -> Html:
+    html:
+        p class="note-view empty": "No description yet. Click Edit to add one."
+
+def note_input(note: str) -> Html:
+    html:
+        textarea class="cf" name="note" rows="4" placeholder="Add a more detailed description..." aria_label="Description": note
+
+def date_input(name: str, day: str) -> Html:
+    html:
+        input class="cf" type="date" name=name aria_label=name value=day
+
+def comment_form(id: Id_T) -> Html:
+    html:
+        form class="comment":
+            input type="hidden" name="card" value=id
+            textarea name="text" rows="3" placeholder="Write a comment..." aria_label="Write a comment": ""
+            button type="submit" class="dark": "Post comment"
+
+def comment_html(cm: Comment_T) -> Html:
+    html:
+        div class="comment-item":
+            p class="when": cm.at
+            p: cm.text
+
+# The checklist of card ID: each item ticked or thrown away, and a field to add one.
+# The checkbox of an item: ticked when done.
+def tick_box(done: bool) -> Html:
+    if done:
+        html:
+            input type="checkbox" checked="checked"
+    else:
+        html:
+            input type="checkbox"
+
+def check_row(id: Id_T, i: int, item: Check_T) -> Html:
+    let box: Html = CHECK_TOGGLE.given({"card": id, "index": f"{i}"}).sending(tick_box(item.done), "change")
+    let throw: Html = CHECK_THROW.given({"card": id, "index": f"{i}"}).button("🗑", "Delete this item?", "bin")
+    html:
+        div class=("check done" if item.done else "check"):
+            label class="item":
+                + box
+                span: item.text
+            + throw
+
+def check_form(id: Id_T) -> Html:
+    html:
+        form class="add-item":
+            input type="hidden" name="card" value=id
+            input type="text" name="text" placeholder="Add an item" aria_label="Add an item"
+            button type="submit": "Add"
+
+def checklist_html(id: Id_T, c: Card_T) -> Html:
+    var rows: []Html = []
+    for i in 0 ..< len(c.checks):
+        rows.append(check_row(id, i, c.checks[i]))
+    let add: Html = CHECK_ADD.sending(check_form(id))
+    let done: int = checks_done(c)
+    let pct: float = (float(done) / float(len(c.checks)) * 100.0 if len(c.checks) > 0 else 0.0)
+    let bar: str = f"width:{pct:.0f}%"
+    html:
+        div class="checks":
+            div class="check-head":
+                h3:
+                    + tick_icon()
+                    span: "Checklist"
+                span class="count": f"{done}/{len(c.checks)}"
+            div class="progress-track":
+                div class="progress-fill" style=bar
+            for r in rows:
+                + r
+            + add
+
+# The popup of card ID, laid out as the original's: the way to it and a close button, the title; the
+# description and the checklist on the left; labels, days and comments on the right; Delete and Close below.
+# The popup closes, as the original's, at a click on the dark backdrop around it, or at Escape (not in a
+# field, where Escape would lose what is typed and not yet sent).
+const CLOSE_ON: str = "click target:div.modal"
+
+# What hears Escape, anywhere in the page, while a popup is open: it sends CANCEL.
+def escape_catcher() -> Html:
+    let e: Html = bare_span()
+    return CANCEL.sending(e, "keyup[key=='Escape'] from:body", "", "")
+
+def bare_span() -> Html:
+    html:
+        span class="esc"
+
+def card_editor(k: Kanban_ST, id: Id_T) -> Html:
+    return PICK.given({"id": id}).sending(card_popup(k, id), CLOSE_ON, "", "")
+
+def card_popup(k: Kanban_ST, id: Id_T) -> Html:
+    let c: Card_T = k.cards[id]
+    let crumb: str = f"Kanban  ›  {k.columns[column_of(k, id)].title}"
+    var options: []Html = []
+    for label in LABELS:
+        if label != "":
+            options.append((name_row(label, label_name(k, label)) if k.naming else label_check(label, label_name(k, label), label in c.labels)))
+    let naming: Html = NAMING.button(("Done" if k.naming else "Edit names"), "", "small-link")
+    var said: []Html = []
+    for cm in c.comments:
+        said.append(comment_html(cm))
+    let late: bool = overdue(c, today_iso())
+    let close_x: Html = PICK.given({"id": id}).button("×", "", "close-x")
+    html:
+        div class="modal":
+            aside class="editor popup":
+                div class="pop-head":
+                    span class="crumb": crumb
+                    + close_x
+                    + escape_catcher()
+                input class="cf" type="hidden" name="card" value=id
+                + card_field(title_input(c.title))
+                div class="pop-body":
+                    div class="pop-main":
+                        + note_html(c.note)
+                        + checklist_html(id, c)
+                    div class="pop-side":
+                        div class="side-head":
+                            h4: "Labels"
+                            + naming
+                        div class=("names" if k.naming else "labels"):
+                            for o in options:
+                                + o
+                        h4: "Dates"
+                        div class="dates":
+                            span: "Due"
+                            + card_field(date_input("due", c.due))
+                        div class="complete":
+                            label class="done-box":
+                                + card_field(tick_input("complete", c.complete))
+                                span: "Complete"
+                            if c.complete:
+                                span class="finished": "✓ Done"
+                            if late:
+                                span class="overdue": "Overdue"
+                        h4: "Comments"
+                        + COMMENT_ADD.sending(comment_form(id))
+                        for cm in said:
+                            + cm
+
+# The popup of column ID, as the card's: its title, saved as it changes (thrown away by the bin);
+# closed by its x, Escape or a click on the backdrop.
+def column_editor(k: Kanban_ST, id: Id_T) -> Html:
+    return PICK.given({"id": id}).sending(column_popup(k, id), CLOSE_ON, "", "")
+
+def column_popup(k: Kanban_ST, id: Id_T) -> Html:
+    let col: Column_T = k.columns[column_at(k, id)]
+    let title: Html = EDIT_COLUMN.given({"column": id}).when_changed(column_title_input(col.title))
+    let keys: Html = PICK.given({"id": id}).sending(title_keys(title), "keyup[key=='Enter']", "", "")
+    let close_x: Html = PICK.given({"id": id}).button("×", "", "close-x")
+    html:
+        div class="modal":
+            aside class="editor popup col-popup":
+                div class="pop-head":
+                    span class="crumb": "Kanban  ›  Column"
+                    + close_x
+                    + escape_catcher()
+                + keys
+                p class="col-info": f"{len(col.cards)} cards. Drag the column by its title on the board to move it."
+
+# The question a column dropped on the bin asks: throw it away, with its cards, or keep it (as Escape does).
+def throw_popup(k: Kanban_ST, id: Id_T) -> Html:
+    let col: Column_T = k.columns[column_at(k, id)]
+    let n: int = len(col.cards)
+    let cards: str = ("It has no cards." if n == 0 else (f"Its card goes with it." if n == 1 else f"Its {n} cards go with it."))
+    let throw: Html = THROW_COLUMN.given({"column": id}).button("Throw away", "", "danger-main")
+    let keep: Html = CANCEL.button("Keep it")
+    html:
+        div class="modal":
+            aside class="editor popup col-popup":
+                div class="pop-head":
+                    span class="crumb": "Kanban  ›  Column"
+                    + escape_catcher()
+                h3 class="throw-q": f"Throw away the column “{col.title}”?"
+                p class="col-info": cards
+                div class="col-foot":
+                    + keep
+                    + throw
+
+# The column's title, in a box that closes the popup at Enter (the title, changed, is sent as it is left).
+def title_keys(title: Html) -> Html:
+    html:
+        div class="title-keys":
+            + title
+
+# The title to edit; a column not yet named shows an empty box, so that what is typed is its name.
+def column_title_input(title: str) -> Html:
+    let shown: str = ("" if title == NEW_COLUMN else title)
+    html:
+        input class="title-box" type="text" name="title" aria_label="Column title" value=shown placeholder=NEW_COLUMN autofocus="autofocus"
+
+# Whether a card or a column is picked: only then is its editor shown.
+def anything_picked(k: Kanban_ST) -> bool:
+    return k.throwing != "" or k.picked in k.cards or column_at(k, k.picked) >= 0
+
+def editor_html(k: Kanban_ST) -> Html:
+    if k.throwing != "":
+        return CANCEL.sending(throw_popup(k, k.throwing), CLOSE_ON, "", "")
+    if k.picked in k.cards:
+        return card_editor(k, k.picked)
+    return column_editor(k, k.picked)
+
+def all_html(p: Kanban_Page) -> Html:
+    html:
+        div id="all":
+            + problem_paragraph("")
+            h1: "Kanban"
+            p class="note": "Click a card or a column's title to edit it. Drag cards between columns, or onto the bin to throw them away. Drag a column by its title to move it."
+            div class="work":
+                + to_html(p.board)
+                if anything_picked(p.board):
+                    + editor_html(p.board)
+
+def page_of(p: Kanban_Page, c: Asked) -> str:
+    return str(all_html(p))
+
+let SHOW: Action = Action(READ, "/all", page_of)
+
+
+def app() -> App_Of[Kanban_Page]:
+    return App_Of[Kanban_Page](Kanban_Page(), [SHOW, PICK, CANCEL, NAME_LABEL, NAMING, CHECK_ADD, CHECK_TOGGLE, CHECK_THROW, COMMENT_ADD, ADD_CARD, EDIT_CARD, ADD_COLUMN, EDIT_COLUMN, THROW_COLUMN] + drag_actions[Kanban_Page, Kanban_ST](drags, to_html, state, play))
+
+# A card's editor is a popup over the board: the backdrop, and the editor centred on it.
+const MODAL_CSS: str = """
+aside.editor div.labels { display: flex; flex-wrap: wrap; gap: 0.3em; margin: 0.3em 0 0.6em 0; }
+aside.editor label.tick { display: inline-flex; align-items: center; gap: 0.3em; padding: 0.15em 0.6em 0.15em 0.4em; border-radius: 999px; font-size: 0.8em; margin: 0; color: #1f2937; }
+aside.editor label.tick input { width: auto; margin: 0; padding: 0; }
+aside.editor form.add-item { display: flex; gap: 0.4em; align-items: center; margin-top: 0.4em; }
+aside.editor form.add-item input { width: auto; flex: 1; }
+div.check { display: flex; align-items: center; gap: 0.4em; margin: 0.1em -0.5em; padding: 0.3em 0.5em; border-radius: 6px; transition: background 0.12s; }
+div.check:hover { background: #f1f5f9; }
+aside.editor div.check label.item { display: flex; align-items: center; gap: 0.5em; flex: 1; margin: 0; font-weight: normal; color: #1f2937; }
+aside.editor div.check input { width: auto; margin: 0; padding: 0; }
+div.check.done span { color: #6b7280; text-decoration: line-through; }
+div.check button.bin { visibility: hidden; border: none; background: none; padding: 0 0.3em; color: #b42318; }
+div.check:hover button.bin { visibility: visible; }
+div.progress-track { height: 6px; background: #e5e7eb; border-radius: 3px; margin: 0.4em 0 0.8em 0; overflow: hidden; }
+div.progress-fill { height: 6px; background: #3b82f6; border-radius: 3px; }
+div.modal { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(15,23,42,0.35); display: flex; align-items: center; justify-content: center; z-index: 20; }
+div.modal aside.editor { width: 420px; max-width: 92vw; max-height: 88vh; overflow: auto; box-shadow: 0 10px 40px rgba(15,23,42,0.25); }
+div.modal aside.popup.col-popup { width: 460px; }
+aside.col-popup h3.throw-q { margin: 6px 26px 4px; font-size: 1.15em; }
+aside.col-popup p.col-info { color: #64748b; font-size: 0.9em; margin: 0.2em 26px 0.8em; }
+aside.col-popup div.col-foot { display: flex; justify-content: flex-end; gap: 0.6em; border-top: 1px solid #e2e8f0; padding: 12px 26px; }
+button.danger-main { background: #e5484d; border: 1px solid #e5484d; color: white; }
+aside.popup button.danger-link { border: none; background: none; color: #b42318; padding: 0; cursor: pointer; }
+div.modal aside.popup { width: 940px; max-width: 96vw; padding: 0; display: flex; flex-direction: column; max-height: 92vh; overflow: hidden; }
+aside.popup div.pop-head { display: flex; justify-content: space-between; align-items: center; padding: 16px 26px 4px; }
+aside.popup span.crumb { color: #64748b; font-size: 0.8em; }
+aside.popup button.close-x { border: none; background: none; font-size: 1.5em; line-height: 1; padding: 0 0.2em; color: #334155; }
+aside.editor input.title-box { margin: 6px 26px 14px; width: calc(100% - 52px); font-size: 1.4em; font-weight: 700; padding: 0.4em 0.5em; }
+aside.popup div.pop-body { display: grid; grid-template-columns: 1fr 280px; border-top: 1px solid #e2e8f0; overflow: auto; flex: 1; }
+aside.popup div.pop-main { padding: 18px 26px; }
+aside.popup div.pop-side { padding: 18px 20px; background: #f6f8fb; border-left: 1px solid #e2e8f0; }
+aside.popup h3 { font-size: 0.95em; margin: 0 0 0.6em 0; color: #1f2937; }
+aside.popup h4 { font-size: 0.7em; letter-spacing: 0.06em; text-transform: uppercase; color: #475569; margin: 1.2em 0 0.5em 0; }
+aside.popup div.pop-side h4:first-child { margin-top: 0; }
+aside.popup div.check-head { display: flex; justify-content: space-between; align-items: baseline; margin-top: 1.4em; }
+aside.popup div.check-head span.count { color: #64748b; font-size: 0.8em; }
+aside.popup div.checks { margin-top: 0; }
+aside.popup div.dates { display: grid; grid-template-columns: auto 1fr; gap: 0.4em 0.6em; align-items: center; font-size: 0.85em; color: #475569; }
+aside.editor div.dates input { margin: 0; }
+aside.popup div.complete { display: flex; align-items: center; gap: 0.6em; margin-top: 0.6em; font-size: 0.85em; }
+aside.editor label.done-box { display: flex; align-items: center; gap: 0.4em; margin: 0; font-size: 1em; color: #475569; }
+aside.editor label.done-box input { width: auto; margin: 0; padding: 0; }
+aside.popup details.note-box summary { list-style: none; display: flex; justify-content: space-between; align-items: center; cursor: pointer; margin-bottom: 0.4em; }
+aside.popup details.note-box summary::-webkit-details-marker { display: none; }
+aside.popup details.note-box summary h3 { margin: 0; }
+aside.popup span.edit-btn { font-size: 0.8em; color: #475569; border: 1px solid #cbd5e1; border-radius: 6px; padding: 0.2em 0.7em; background: white; }
+aside.popup details.note-box[open] span.edit-btn { display: none; }
+aside.popup details.note-box[open] + p.note-view { display: none; }
+aside.popup details.note-box button.main { margin-top: 0.4em; }
+aside.popup svg.head-icon { stroke: #475569; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; vertical-align: -3px; margin-right: 0.5em; }
+aside.popup p.note-view { white-space: pre-wrap; color: #334155; margin: 0; line-height: 1.5; }
+aside.popup p.note-view.empty { color: #94a3b8; font-style: italic; }
+aside.popup div.side-head { display: flex; align-items: baseline; justify-content: space-between; }
+aside.popup button.small-link { border: none; background: none; color: #3b82f6; font-size: 0.8em; padding: 0; cursor: pointer; }
+aside.popup div.names { display: flex; flex-direction: column; gap: 0.3em; }
+aside.popup div.name-row { display: flex; align-items: center; gap: 0.5em; }
+aside.popup div.name-row span.swatch { width: 1.4em; height: 1em; border-radius: 4px; flex: none; margin: 0; }
+aside.popup div.name-row input { padding: 0.25em 0.5em; font-size: 0.85em; }
+aside.popup span.finished { background: #dcfce7; color: #15803d; padding: 0.1em 0.5em; border-radius: 4px; font-weight: 600; }
+aside.popup span.overdue { background: #fde2e1; color: #b42318; padding: 0.1em 0.5em; border-radius: 4px; }
+aside.popup button.dark { background: #0f1e33; color: white; border: 1px solid #0f1e33; margin-top: 0.4em; }
+aside.popup div.comment-item { background: white; border: 1px solid #e2e8f0; border-radius: 6px; padding: 0.4em 0.6em; margin-top: 0.5em; font-size: 0.85em; }
+aside.editor div.comment-item p { margin: 0; color: #1f2937; }
+aside.editor div.comment-item p.when { color: #94a3b8; font-size: 0.85em; }
+"""
+
+def shell_text() -> str:
+    return SHOW.shell_text("Kanban", page_view.style.css() + MODAL_CSS, [DRAG_SCRIPT], [topbar()], "")
+
+# ---- The tests: ady2nim c -r kanban_controller.ady (make test) ----
+if __name__ == "__main__":
+    from app_session import Heard
+
+    var a: App_Of[Kanban_Page] = app()
+    let heard: Heard = Heard(a.changes)
+    let first: str = a.answer("GET", "/all", "")
+    assert first.count("class=\"draggable\"") == 9 and "Click a card" in first and "<h2>Edit</h2>" not in first
+
+    let card: str = a.answer("GET", "/drag", "shape=card-1")
+    assert card.count("<svg") - card.count("class=\"drag-start\"") == 9 and "data-ghost=\"yes\"" in card
+    a.answer("PUT", "/drag", "shape=card-1&index=7")                                # last in Done
+    assert a.model.board.columns[2].cards == ["card-4", "card-1"] and heard.said == ["UPDATE /drag"]
+    a.answer("PUT", "/drag", "shape=card-6&index=8")                                # onto the bin: after 2 + 3 + 3 places
+    assert not ("card-6" in a.model.board.cards)
+    let column: str = a.answer("GET", "/drag", "shape=todo")
+    assert column.count("<svg") - column.count("class=\"drag-start\"") == 3 + 1 and "data-snap" in column
+    a.answer("PUT", "/drag", "shape=todo&index=2")                                  # To Do last
+    assert a.model.board.columns[2].id == "todo"
+    a.answer("PUT", "/drag", "shape=todo&index=3")                                  # onto the bin: asked first
+    assert a.model.board.throwing == "todo" and len(a.model.board.columns) == 3
+    a.answer("DELETE", "/picked", "")
+
+    a.answer("POST", "/cards", "column=doing")                                      # a new card, picked
+    assert a.model.board.picked == "card-7" and "Doing" in a.answer("GET", "/all", "")
+    let editing: str = a.answer("GET", "/all", "")
+    assert "name=\"note\"" in editing and not ("Delete this card?" in editing)
+    assert "data-hx-trigger=\"change\"" in editing and "data-hx-include=\".cf\"" in editing   # the card saves as it is changed
+    assert "Description" in editing and "Comments" in editing and "name=\"due\"" in editing
+    a.answer("PUT", "/cards", "card=card-7&title=Review+the+spec&l-blue=on&l-red=on&note=With+Ann")
+    assert a.model.board.cards["card-7"].title == "Review the spec" and a.model.board.cards["card-7"].labels == ["red", "blue"]
+    a.answer("DELETE", "/cards", "card=card-7")
+    assert "card-7" in a.model.board.cards                          # a card goes only by the bin
+    a.answer("PUT", "/picked", "id=card-7")
+
+    a.answer("POST", "/columns", "")
+    assert len(a.model.board.columns) == 4 and a.model.board.picked == "column-8"
+    let col_page: str = a.answer("GET", "/all", "")
+    assert "key=='Enter'" in col_page.replace("&#x27;", "'") and "data-hx-delete=\"/picked\"" in col_page
+    assert "class=\"editor popup col-popup\"" in col_page and "Throw away" not in col_page and "click target:div.modal" in col_page
+    assert "name=\"limit\"" not in a.answer("GET", "/all", "")
+    a.answer("PUT", "/columns", "column=column-8&title=Review")
+    assert a.model.board.columns[3].title == "Review"
+    a.answer("PUT", "/picked", "id=column-8")
+    assert a.model.board.picked == ""
+    a.answer("DELETE", "/columns", "column=done")
+    assert len(a.model.board.columns) == 3 and not ("card-4" in a.model.board.cards)
+
+    assert "Search cards" not in a.answer("GET", "/all", "") and a.answer("PUT", "/search", "value=spec") == ""
+    var u: App_Of[Kanban_Page] = app()
+    let shown: str = u.answer("GET", "/all", "")
+    assert "Undo" not in shown and "Start again" not in shown and u.answer("PUT", "/undo", "") == ""
+    u.answer("PUT", "/picked", "id=card-1")
+    assert "Delete this card?" not in u.answer("GET", "/all", "") and "class=\"head-icon\"" in u.answer("GET", "/all", "")
+    var ch: App_Of[Kanban_Page] = app()
+    ch.answer("PUT", "/picked", "id=card-1")
+    ch.answer("POST", "/checks", "card=card-1&text=Draft+it")
+    assert len(ch.model.board.cards["card-1"].checks) == 1 and "Draft it" in ch.answer("GET", "/all", "")
+    ch.answer("PUT", "/checks", "card=card-1&index=0")
+    assert ch.model.board.cards["card-1"].checks[0].done and "1&#x2F;1" in ch.answer("GET", "/all", "")
+    ch.answer("DELETE", "/checks", "card=card-1&index=0")
+    assert len(ch.model.board.cards["card-1"].checks) == 0
+    var cm: App_Of[Kanban_Page] = app()
+    cm.answer("PUT", "/picked", "id=card-1")
+    cm.answer("PUT", "/cards", "card=card-1&title=Write+the+spec&l-blue=on&note=x&due=2000-01-01")
+    assert cm.model.board.cards["card-1"].due == "2000-01-01" and "class=\"overdue\"" in cm.answer("GET", "/all", "")
+    cm.answer("PUT", "/cards", "card=card-1&title=Write+the+spec&l-blue=on&note=x&due=2000-01-01&complete=on")
+    assert cm.model.board.cards["card-1"].complete and "class=\"overdue\"" not in cm.answer("GET", "/all", "")
+    assert "class=\"finished\"" in cm.answer("GET", "/all", "")
+    cm.answer("POST", "/comments", "card=card-1&text=Looks+good")
+    assert cm.model.board.cards["card-1"].comments[0].text == "Looks good" and "Looks good" in cm.answer("GET", "/all", "")
+    let desc_page: str = cm.answer("GET", "/all", "")
+    assert "class=\"note-box\"" in desc_page and "class=\"note-view\"" in desc_page and "data-hx-trigger=\"click\"" in desc_page
+    assert "Backend" in cm.answer("GET", "/all", "") and "Edit names" in cm.answer("GET", "/all", "")
+    cm.answer("PUT", "/naming", "")
+    let naming_page: str = cm.answer("GET", "/all", "")
+    assert cm.model.board.naming and "data-hx-put=\"/labels\"" in naming_page and "class=\"name-row\"" in naming_page
+    cm.answer("PUT", "/labels", "label=blue&name=API")
+    assert cm.model.board.names["blue"] == "API" and "API" in cm.answer("GET", "/all", "")
+    cm.answer("PUT", "/picked", "id=card-1")
+    assert not cm.model.board.naming
+    cm.answer("PUT", "/picked", "id=card-1")
+    let popup_page: str = cm.answer("GET", "/all", "")
+    assert "data-hx-trigger=\"click target:div.modal" in popup_page and "Escape" in popup_page
+    var esc: App_Of[Kanban_Page] = app()
+    esc.answer("POST", "/cards", "column=todo")
+    assert "placeholder=\"New card\"" in esc.answer("GET", "/all", "")
+    esc.answer("DELETE", "/picked", "")
+    assert len(esc.model.board.cards) == 6 and esc.model.board.picked == ""
+    esc.answer("POST", "/columns", "")
+    esc.answer("DELETE", "/picked", "")
+    assert len(esc.model.board.columns) == 3
+    var bin: App_Of[Kanban_Page] = app()
+    bin.model.play(column_dropped(bin.model.board, "done"))
+    assert "Throw away the column" in bin.answer("GET", "/all", "") and "Its card goes with it." in bin.answer("GET", "/all", "")
+    bin.answer("DELETE", "/picked", "")
+    assert len(bin.model.board.columns) == 3 and bin.model.board.throwing == ""
+    bin.model.play(column_dropped(bin.model.board, "done"))
+    bin.answer("DELETE", "/columns", "column=done")
+    assert len(bin.model.board.columns) == 2 and not ("card-4" in bin.model.board.cards)
+    print "kanban_controller: ok"

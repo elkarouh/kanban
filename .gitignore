@@ -1,0 +1,15 @@
+kanban
+*.js
+htmx.min.js
+frontend_server.ady
+dist/
+kanban_server
+kanban_server.ady
+kanban_file.ady
+kanban_pack.ady
+kanban_model
+kanban_controller
+kanban_view
+build.log
+*.db
+kanban.html

@@ -1,0 +1,398 @@
+#!/usr/bin/env ady2nim
+"""kanban_model -- Dragology's kanban board, made a board to work with: columns of cards. A column
+goes to any place among the columns (`column_moves`), a card to any place of any column
+(`card_moves`) or into the bin (`card_thrown`). Cards are added to a column, given a title, a
+label and a note, and thrown away; columns are added, renamed and thrown away with their cards. One card or column is picked:
+the one the page edits. No HTML, no HTTP, no places (kanban_view.ady has those).
+"""
+
+type Id_T is str                # a column's or a card's name, also its shape's
+
+# The labels a card may have, by the name the page shows; "" is none.
+const LABELS: []str = ["", "red", "orange", "yellow", "green", "blue", "purple"]
+
+# The titles of a column and a card just added, until they are named.
+const NEW_COLUMN: str = "New column"
+const NEW_CARD: str = "New card"
+
+type Check_T is record:
+    text: str
+    done: bool
+
+type Comment_T is record:
+    text: str
+    at: str                     # when it was written: "2026-12-17 07:13"
+
+type Card_T is record:
+    title: str
+    labels: []str               # the colours it carries, each one of LABELS (never "")
+    note: str
+    checks: []Check_T           # the card's checklist, top to bottom
+    due: str                    # the day it is due, "2026-12-15"; "" for none
+    complete: bool              # done by its due day
+    comments: []Comment_T       # newest first
+
+type Column_T is record:
+    id: Id_T
+    title: str
+    cards: []Id_T               # top to bottom
+
+type Kanban_ST is record:
+    columns: []Column_T         # left to right
+    cards: {Id_T}Card_T         # each card, by its name
+    made: int                   # the cards and columns made so far, which names the next
+    picked: Id_T                # the card or column the page edits; "" for none
+    names: {str}str             # the name of each label, by its colour ("Design"); a colour left out has none
+    naming: bool                # whether the popup shows the labels' names to edit, in place of the labels
+    throwing: Id_T              # a column dropped on the bin, while the page asks whether to throw it away; "" for none
+    adding: Id_T                # the card or column just added, while its popup is open: Escape takes it away; "" for none
+
+def card(title: str, labels: []str, note: str) -> Card_T:
+    return Card_T(title=title, labels=labels, note=note, checks=[], due="", complete=False, comments=[])
+
+# The colours among LABELS, each once, in the order given.
+def valid_labels(labels: []str) -> []str:
+    var out: []str = []
+    for l in labels:
+        if l in LABELS and l != "" and not (l in out):
+            out.append(l)
+    return out
+
+# How many of the items on C's checklist are done.
+def checks_done(c: Card_T) -> int:
+    var n: int = 0
+    for item in c.checks:
+        if item.done:
+            n += 1
+    return n
+
+def new_kanban() -> Kanban_ST:
+    let cards: {Id_T}Card_T = {"card-1": card("Write the spec", ["blue"], "Two pages, for Monday"),
+                               "card-2": card("Order the parts", ["orange"], ""),
+                               "card-3": card("Build the prototype", ["green"], "Bench 2"),
+                               "card-4": card("Book the room", [], ""),
+                               "card-5": card("Fix the login bug", ["red"], "Seen on Safari only"),
+                               "card-6": card("Plan the release", ["purple"], "")}
+    return Kanban_ST(columns=[Column_T(id="todo", title="To Do", cards=["card-1", "card-2", "card-6"]),
+                              Column_T(id="doing", title="Doing", cards=["card-3", "card-5"]),
+                              Column_T(id="done", title="Done", cards=["card-4"])],
+                     cards=cards, made=6, picked="",
+                     names={"red": "Bug", "orange": "Urgent", "green": "Design", "blue": "Backend", "purple": "Frontend"},
+                     naming=False, throwing="", adding="")
+
+# The name of the label of colour LABEL on K; "" for none.
+def label_name(k: Kanban_ST, label: str) -> str:
+    if label in k.names:
+        return k.names[label]
+    return ""
+
+# K with the label of colour LABEL named NAME (trimmed; "" for none).
+def label_named(k: Kanban_ST, label: str, name: str) -> Kanban_ST:
+    if not (label in LABELS) or label == "":
+        return k
+    var out: Kanban_ST = k
+    if name.strip() == "":
+        out.names.del(label)
+    else:
+        out.names[label] = name.strip()
+    return out
+
+# K with the popup showing the labels' names to edit, or the labels again.
+def naming_toggled(k: Kanban_ST) -> Kanban_ST:
+    var out: Kanban_ST = k
+    out.naming = not k.naming
+    return out
+
+# The place of the column named C, and of the column holding CARD; -1 for none.
+def column_at(k: Kanban_ST, c: Id_T) -> int:
+    for i in 0 ..< len(k.columns):
+        if k.columns[i].id == c:
+            return i
+    return -1
+
+def column_of(k: Kanban_ST, card: Id_T) -> int:
+    for i in 0 ..< len(k.columns):
+        if card in k.columns[i].cards:
+            return i
+    return -1
+
+# ---- Dragged ----
+
+# K with its column C at each other place among the columns (Dragology's, its own place left out).
+def column_moves(k: Kanban_ST, c: Id_T) -> []Kanban_ST:
+    let at: int = column_at(k, c)
+    var out: []Kanban_ST = []
+    for to in 0 ..< len(k.columns):
+        if to != at:
+            var next: Kanban_ST = k
+            let col: Column_T = next.columns[at]
+            next.columns.delete(at)
+            next.columns.insert(to, col)
+            out.append(next)
+    return out
+
+# K with column C dropped on the bin: kept, until the throw is confirmed (column_thrown) or not (cancelled).
+def column_dropped(k: Kanban_ST, c: Id_T) -> Kanban_ST:
+    var out: Kanban_ST = k
+    out.throwing = c
+    out.picked = ""
+    return out
+
+# K with CARD taken out of its column.
+def without(k: Kanban_ST, card: Id_T) -> Kanban_ST:
+    var out: Kanban_ST = k
+    for i in 0 ..< len(out.columns):
+        let at: int = out.columns[i].cards.index(card)
+        if at >= 0:
+            out.columns[i].cards.delete(at)
+    return out
+
+# K with CARD at each place of each column, column by column, top to bottom.
+def card_moves(k: Kanban_ST, card: Id_T) -> []Kanban_ST:
+    let rest: Kanban_ST = without(k, card)
+    var out: []Kanban_ST = []
+    for i in 0 ..< len(rest.columns):
+        for to in 0 .. len(rest.columns[i].cards):
+            var next: Kanban_ST = rest
+            next.columns[i].cards.insert(to, card)
+            out.append(next)
+    return out
+
+# K without CARD: out of its column and gone.
+def card_thrown(k: Kanban_ST, card: Id_T) -> Kanban_ST:
+    var out: Kanban_ST = without(k, card)
+    out.cards.del(card)
+    if out.picked == card:
+        out.picked = ""
+    return out
+
+# ---- Edited ----
+
+# K with ID picked to edit, or with nothing picked when ID already is.
+def picked(k: Kanban_ST, id: Id_T) -> Kanban_ST:
+    var out: Kanban_ST = k
+    out.picked = ("" if k.picked == id else id)
+    out.naming = False
+    out.adding = ""
+    return out
+
+# K with the popup closed as Escape closes it: the card or column just added, if any, taken away again.
+def cancelled(k: Kanban_ST) -> Kanban_ST:
+    var out: Kanban_ST = k
+    if k.adding in k.cards:
+        out = card_thrown(k, k.adding)
+    elif k.adding != "":
+        out = column_thrown(k, k.adding)
+    out.picked = ""
+    out.naming = False
+    out.adding = ""
+    out.throwing = ""
+    return out
+
+# K with a new card at the bottom of column C, picked to be named.
+def card_added(k: Kanban_ST, c: Id_T) -> Kanban_ST:
+    let at: int = column_at(k, c)
+    if at < 0:
+        return k
+    var out: Kanban_ST = k
+    out.made += 1
+    let id: Id_T = f"card-{out.made}"
+    out.cards[id] = card(NEW_CARD, [], "")
+    out.columns[at].cards.append(id)
+    out.picked = id
+    out.adding = id
+    return out
+
+# K with CARD given TITLE (kept when empty), LABEL and NOTE.
+def card_edited(k: Kanban_ST, id: Id_T, title: str, labels: []str, note: str) -> Kanban_ST:
+    if not (id in k.cards):
+        return k
+    var out: Kanban_ST = k
+    var renamed: Card_T = k.cards[id]
+    if title != "":
+        renamed.title = title
+    renamed.labels = valid_labels(labels)
+    renamed.note = note
+    out.cards[id] = renamed
+    return out
+
+# A day as "yyyy-mm-dd", or "" for none: TEXT if it is one, else "".
+def day_or_none(text: str) -> str:
+    let t: str = text.strip()
+    if len(t) == 10 and t[4] == '-' and t[7] == '-':
+        return t
+    return ""
+
+# K with CARD given the day DUE ("" for none) and whether it is COMPLETE.
+def card_dated(k: Kanban_ST, id: Id_T, due: str, complete: bool) -> Kanban_ST:
+    if not (id in k.cards):
+        return k
+    var out: Kanban_ST = k
+    var c: Card_T = k.cards[id]
+    c.due = day_or_none(due)
+    c.complete = complete
+    out.cards[id] = c
+    return out
+
+# Whether card C is overdue on the day TODAY ("yyyy-mm-dd"): due before it, and not complete.
+def overdue(c: Card_T, today: str) -> bool:
+    return c.due != "" and not c.complete and c.due < today
+
+# K with the comment TEXT (trimmed), written AT, first on CARD; nothing when it is blank.
+def comment_added(k: Kanban_ST, id: Id_T, text: str, at: str) -> Kanban_ST:
+    if not (id in k.cards) or text.strip() == "":
+        return k
+    var out: Kanban_ST = k
+    var c: Card_T = k.cards[id]
+    c.comments = [Comment_T(text=text.strip(), at=at)] + c.comments
+    out.cards[id] = c
+    return out
+
+# K with TEXT (trimmed) added to the bottom of CARD's checklist; nothing when it is blank.
+def check_added(k: Kanban_ST, id: Id_T, text: str) -> Kanban_ST:
+    if not (id in k.cards) or text.strip() == "":
+        return k
+    var out: Kanban_ST = k
+    var c: Card_T = k.cards[id]
+    c.checks.append(Check_T(text=text.strip(), done=False))
+    out.cards[id] = c
+    return out
+
+# K with item AT of CARD's checklist ticked, or unticked again.
+def check_toggled(k: Kanban_ST, id: Id_T, at: int) -> Kanban_ST:
+    if not (id in k.cards) or at < 0 or at >= len(k.cards[id].checks):
+        return k
+    var out: Kanban_ST = k
+    var c: Card_T = k.cards[id]
+    var item: Check_T = c.checks[at]
+    item.done = not item.done
+    c.checks[at] = item
+    out.cards[id] = c
+    return out
+
+# K with item AT of CARD's checklist thrown away.
+def check_thrown(k: Kanban_ST, id: Id_T, at: int) -> Kanban_ST:
+    if not (id in k.cards) or at < 0 or at >= len(k.cards[id].checks):
+        return k
+    var out: Kanban_ST = k
+    var c: Card_T = k.cards[id]
+    var kept: []Check_T = []
+    for i in 0 ..< len(c.checks):
+        if i != at:
+            kept.append(c.checks[i])
+    c.checks = kept
+    out.cards[id] = c
+    return out
+
+# K with a new column at the right, picked to be named.
+def column_added(k: Kanban_ST) -> Kanban_ST:
+    var out: Kanban_ST = k
+    out.made += 1
+    let id: Id_T = f"column-{out.made}"
+    out.columns.append(Column_T(id=id, title=NEW_COLUMN, cards=[]))
+    out.picked = id
+    out.adding = id
+    return out
+
+# K with column C given TITLE (kept when empty).
+def column_edited(k: Kanban_ST, c: Id_T, title: str) -> Kanban_ST:
+    let at: int = column_at(k, c)
+    if at < 0:
+        return k
+    var out: Kanban_ST = k
+    if title != "":
+        out.columns[at].title = title
+    return out
+
+# K without column C and its cards.
+def column_thrown(k: Kanban_ST, c: Id_T) -> Kanban_ST:
+    let at: int = column_at(k, c)
+    if at < 0:
+        return k
+    var out: Kanban_ST = k
+    for id in k.columns[at].cards:
+        out.cards.del(id)
+        if out.picked == id:
+            out.picked = ""
+    out.columns.delete(at)
+    if out.picked == c:
+        out.picked = ""
+    out.throwing = ""
+    return out
+
+# The board the page shows. @virtual: shared, so what the page does to it stays done.
+@virtual
+class Kanban_Page:
+    var board: Kanban_ST
+
+    def __init__(self):
+        self.board = new_kanban()
+
+    def state(self) -> Kanban_ST:
+        return self.board
+
+    def play(self, next: Kanban_ST):
+        self.board = next
+
+# ---- The tests: ady2nim c -r kanban_model.ady (make test) ----
+if __name__ == "__main__":
+    let dropped: Kanban_ST = column_dropped(new_kanban(), "done")
+    assert dropped.throwing == "done" and len(dropped.columns) == 3 and cancelled(dropped).throwing == ""
+    assert len(column_thrown(dropped, "done").columns) == 2 and column_thrown(dropped, "done").throwing == ""
+    let fresh_card: Kanban_ST = card_added(new_kanban(), "todo")
+    assert fresh_card.adding == "card-7" and cancelled(fresh_card).cards == new_kanban().cards and cancelled(fresh_card).picked == ""
+    let fresh_col: Kanban_ST = column_added(new_kanban())
+    assert len(cancelled(fresh_col).columns) == 3 and len(cancelled(picked(fresh_col, fresh_col.picked)).columns) == 4
+    assert cancelled(picked(new_kanban(), "card-1")).cards == new_kanban().cards
+    let k: Kanban_ST = new_kanban()
+    let cm: []Kanban_ST = column_moves(k, "doing")
+    assert len(cm) == 2 and cm[0].columns[0].id == "doing" and cm[1].columns[2].id == "doing"
+    assert without(k, "card-1").columns[0].cards == ["card-2", "card-6"]
+    let moves: []Kanban_ST = card_moves(k, "card-1")
+    assert len(moves) == 3 + 3 + 2 and moves[0] == k and moves[7].columns[2].cards == ["card-4", "card-1"]
+    assert column_of(k, "card-5") == 1 and column_of(k, "card-9") == -1
+    let renamed_k: Kanban_ST = label_named(label_named(k, "blue", "  API "), "red", "")
+    assert label_name(renamed_k, "blue") == "API" and label_name(renamed_k, "red") == "" and label_name(renamed_k, "yellow") == ""
+    assert label_named(k, "pink", "x") == k and naming_toggled(k).naming and not naming_toggled(naming_toggled(k)).naming
+
+    let thrown: Kanban_ST = card_thrown(picked(k, "card-5"), "card-5")
+    assert len(thrown.cards) == 5 and thrown.columns[1].cards == ["card-3"] and thrown.picked == ""
+    assert picked(picked(k, "card-2"), "card-2").picked == "" and picked(k, "todo").picked == "todo"
+
+    let added: Kanban_ST = card_added(k, "done")
+    assert added.columns[2].cards == ["card-4", "card-7"] and added.picked == "card-7" and added.cards["card-7"].title == "New card"
+    assert card_added(k, "nowhere") == k
+    let edited: Kanban_ST = card_edited(added, "card-7", "Ship it", ["green"], "Friday")
+    assert edited.cards["card-7"] == card("Ship it", ["green"], "Friday")
+    assert card_edited(edited, "card-7", "", ["green", "pink"], "").cards["card-7"] == card("Ship it", ["green"], "")
+
+    let more: Kanban_ST = column_added(k)
+    assert len(more.columns) == 4 and more.columns[3].id == "column-7" and more.picked == "column-7"
+    let named: Kanban_ST = column_edited(more, "column-7", "Review")
+    assert named.columns[3].title == "Review"
+    assert column_edited(named, "column-7", "").columns[3] == Column_T(id="column-7", title="Review", cards=[])
+    let gone: Kanban_ST = column_thrown(picked(k, "card-3"), "doing")
+    assert len(gone.columns) == 2 and len(gone.cards) == 4 and gone.picked == ""
+
+    var p: Kanban_Page = Kanban_Page()
+    p.play(moves[5])
+    assert p.state() == moves[5]
+    let chk1: Kanban_ST = check_added(new_kanban(), "card-1", " Draft ")
+    assert chk1.cards["card-1"].checks[0].text == "Draft" and not chk1.cards["card-1"].checks[0].done
+    let chk2: Kanban_ST = check_toggled(chk1, "card-1", 0)
+    assert checks_done(chk2.cards["card-1"]) == 1
+    assert card_edited(chk2, "card-1", "New", ["red", "red", "", "nope"], "x").cards["card-1"].checks[0].done      # editing keeps the checklist
+    assert len(check_thrown(chk2, "card-1", 0).cards["card-1"].checks) == 0
+    assert check_added(new_kanban(), "card-1", "  ") == new_kanban()
+    assert card_edited(chk2, "card-1", "New", ["red", "red", "", "nope"], "x").cards["card-1"].labels == ["red"]
+    assert card_edited(chk2, "card-1", "", [], "x").cards["card-1"].labels == []
+    let dated: Kanban_ST = card_dated(new_kanban(), "card-1", "2026-12-15", False)
+    assert dated.cards["card-1"].due == "2026-12-15"
+    assert card_dated(new_kanban(), "card-1", "soon", True).cards["card-1"].due == ""
+    assert overdue(dated.cards["card-1"], "2026-12-17") and not overdue(dated.cards["card-1"], "2026-12-15")
+    assert not overdue(card_dated(dated, "card-1", "2026-12-15", True).cards["card-1"], "2026-12-17")
+    assert card_edited(dated, "card-1", "New", [], "x").cards["card-1"].due == "2026-12-15"     # editing keeps the days
+    let said: Kanban_ST = comment_added(comment_added(new_kanban(), "card-1", " First ", "2026-12-17 07:00"), "card-1", "Second", "2026-12-17 07:05")
+    assert said.cards["card-1"].comments[0].text == "Second" and said.cards["card-1"].comments[1].text == "First"
+    assert comment_added(new_kanban(), "card-1", "  ", "") == new_kanban()
+    print "kanban_model: ok"

@@ -1,0 +1,367 @@
+#!/usr/bin/env ady2nim
+"""kanban_view -- the drawing of the kanban board, and what each column and card can be dragged
+into. The model (kanban_model.ady) knows nothing of it, and it knows nothing of the page
+(kanban_controller.ady): what a click does is given to it (`Click_Actions_T`).
+
+    a column    drags.closest_of([drags.between([board] + column_moves(board, column)).snap_radius(20.0),
+                                  drags.onto(["bin"], [column_dropped(board, column)])])
+    a card      drags.closest_of([drags.closest(card_moves(board, card)).floating(True),
+                                  drags.onto(["bin"], [card_thrown(board, card)])])
+
+A press that does not move is a click: on a card or a column's head it picks it to edit, on
+"+ Add a card" it adds one to the column, on "+ Add a column" a column.
+
+The columns are drawn in the order of their names, whatever their order on the board, and the one
+held (or holding the card held) last: the drawings of two orders then differ only in their
+numbers, and are blended.
+"""
+from kanban_model import label_name, Kanban_ST, Column_T, Card_T, Id_T, new_kanban, column_moves, column_dropped, column_at, card_moves, card_thrown, checks_done, overdue
+from drawing import Pixel_T, Spot_T
+from drag_spec import Dragging_Of, Drag_Spec_Of
+from style import Look, Rule, Style
+from icons import bin_icon
+from date import Date_T, to_iso
+from times nimport getTime, toUnix
+
+const COLUMN_WIDTH: Pixel_T = 290.0
+const COLUMN_GAP: Pixel_T = 14.0
+const CARD_HEIGHT: Pixel_T = 60.0
+const CARD_GAP: Pixel_T = 8.0
+const HEADER_HEIGHT: Pixel_T = 40.0
+const ADD_HEIGHT: Pixel_T = 30.0
+const PADDING: Pixel_T = 8.0
+const LEFT: Pixel_T = 14.0
+const TOP: Pixel_T = 14.0
+const SIDE_WIDTH: Pixel_T = 200.0          # "+ Add a column" and the bin, each: side by side under the columns, at the left
+const BIN_HEIGHT: Pixel_T = 50.0
+
+# The shapes of the drawing, and what each can be dragged into (the stdlib's drag_spec).
+var drags: Dragging_Of[Kanban_ST] = Dragging_Of[Kanban_ST]()
+
+# What a click on each shape does to the page: an element made to send it (an Action's `sending`).
+type Click_Actions_T is tuple:
+    pick: (Id_T, Html) -> Html          # a card or a column's head: picked to edit
+    add_card: (Id_T, Html) -> Html      # a column's "+ Add a card"
+    add_column: (Html) -> Html          # "+ Add a column"
+
+# ---- Where things are ----
+
+def column_left(i: int) -> Pixel_T:
+    return LEFT + float(i) * (COLUMN_WIDTH + COLUMN_GAP)
+
+# The place of column I on the board: the column dropped on the bin (throwing) is not drawn, and those
+# after it close up, as the cards do when a card is.
+def slot(k: Kanban_ST, i: int) -> int:
+    let gone: int = column_at(k, k.throwing)
+    return (i - 1 if gone >= 0 and gone < i else i)
+
+def card_top(i: int) -> Pixel_T:
+    return TOP + HEADER_HEIGHT + float(i) * (CARD_HEIGHT + CARD_GAP)
+
+def column_height(n: int) -> Pixel_T:
+    return HEADER_HEIGHT + float(n) * (CARD_HEIGHT + CARD_GAP) + ADD_HEIGHT + PADDING
+
+# The top of the row under the columns, which holds "+ Add a column" and the bin: below the tallest
+# column, with room for a card dragged in.
+def side_top(k: Kanban_ST) -> Pixel_T:
+    var most: int = 0
+    for c in k.columns:
+        most = max(most, len(c.cards))
+    return TOP + column_height(most + 1) + COLUMN_GAP
+
+def bin_left() -> Pixel_T:
+    return LEFT + SIDE_WIDTH + COLUMN_GAP
+
+def wide(k: Kanban_ST) -> Pixel_T:
+    let columns: Pixel_T = column_left(len(k.columns))
+    let row: Pixel_T = bin_left() + SIDE_WIDTH + COLUMN_GAP
+    return (columns if columns > row else row) + LEFT - COLUMN_GAP
+
+def high(k: Kanban_ST) -> Pixel_T:
+    return side_top(k) + BIN_HEIGHT + TOP
+
+# The dot of a column's title: one colour per column, in order.
+def column_colour(i: int) -> str:
+    let palette: []str = ["#8b5cf6", "#3b82f6", "#f59e0b", "#22a06b", "#e5484d", "#14b8a6"]
+    return palette[i % len(palette)]
+
+# The dark bar above the board, with the app's name: the page's top, which stays when the board is drawn again.
+def topbar() -> Html:
+    html:
+        header class="topbar":
+            span class="brand": "Kanban"
+            span class="by": "Cards and columns, both dragged. Changes save as you go."
+            span id="doc-place"           # New, Load, Save and Save as, put here by the page's script
+
+# The colour of a label, by its name.
+def label_colour(label: str) -> str:
+    if label == "red":
+        return "#e5484d"
+    if label == "orange":
+        return "#f59e0b"
+    if label == "yellow":
+        return "#eab308"
+    if label == "green":
+        return "#22a06b"
+    if label == "blue":
+        return "#3b82f6"
+    if label == "purple":
+        return "#8b5cf6"
+    return "#cbd5e1"
+
+# TEXT cut to N letters, with an ellipsis when cut.
+def short(text: str, n: int) -> str:
+    if len(text) <= n:
+        return text
+    return text[0 ..< n - 1] + "…"
+
+# The columns' places, in the order of their names, the one held (or holding the card held) last.
+def drawing_order(k: Kanban_ST) -> []int:
+    var names: []Id_T = sorted([c.id for c in k.columns])
+    var out: []int = []
+    var last: []int = []
+    for name in names:
+        for i in 0 ..< len(k.columns):
+            if k.columns[i].id == name:
+                if drags.held() == name or drags.held() in k.columns[i].cards:
+                    last.append(i)
+                else:
+                    out.append(i)
+    return out + last
+
+# ---- The specs ----
+
+def card_spec(k: Kanban_ST, card: Id_T) -> Drag_Spec_Of[Kanban_ST]:
+    return drags.closest_of([drags.closest(card_moves(k, card)).floating(True), drags.onto(["bin"], [card_thrown(k, card)])])
+
+def column_spec(k: Kanban_ST, c: Id_T) -> Drag_Spec_Of[Kanban_ST]:
+    return drags.closest_of([drags.closest([k] + column_moves(k, c)).floating(True),
+                             drags.onto(["bin"], [column_dropped(k, c)]).gap_times(3.0)])   # the columns are all at the top: the bin only close by
+
+# ---- The shapes ----
+
+# Today, "yyyy-mm-dd", by the server's clock (UTC).
+def today_iso() -> str:
+    return to_iso(Date_T(int(toUnix(getTime())) // 86400))
+
+const MONTHS: {str}str = {"01": "Jan", "02": "Feb", "03": "Mar", "04": "Apr", "05": "May", "06": "Jun",
+                          "07": "Jul", "08": "Aug", "09": "Sep", "10": "Oct", "11": "Nov", "12": "Dec"}
+
+# The day DAY ("2026-12-05") as a card shows it: "Dec 5".
+def day_text(day: str) -> str:
+    let month: str = day[5 ..< 7]
+    let d: str = day[8 ..< 10]
+    return MONTHS.get(month, month) + " " + (d[1 ..< 2] if d[0] == '0' else d)
+
+# The look of the due badge of card C on the day TODAY: red when overdue, green when complete.
+def due_look(c: Card_T, today: str) -> str:
+    if c.complete:
+        return "due done"
+    if overdue(c, today):
+        return "due late"
+    return "due"
+
+# A label's chip on a card: its colour, with its name in it when it has one (cut at 14 letters).
+def chip_width(name: str) -> Pixel_T:
+    if name == "":
+        return Pixel_T(36.0)
+    return Pixel_T(14.0 + 5.6 * float(len(short(name, 14))))
+
+def label_chip(label: str, name: str, x: Pixel_T, y: Pixel_T) -> Html:
+    let w: Pixel_T = chip_width(name)
+    html:
+        g:
+            rect class="label" x=f"{x:.1f}" y=f"{y:.1f}" width=f"{float(w):.1f}" height="13" rx="6.5" fill=label_colour(label)
+            if name != "":
+                text class=("chip dark" if label == "yellow" else "chip") x=f"{x + 7.0:.1f}" y=f"{y + 9.5:.1f}": short(name, 14)
+
+def card_html(k: Kanban_ST, id: Id_T, x: Pixel_T, y: Pixel_T) -> Html:
+    let w: Pixel_T = COLUMN_WIDTH - PADDING * 2.0
+    let c: Card_T = k.cards[id]
+    var look: str = "card"
+    if k.picked == id:
+        look = "card picked"
+    if drags.held() == id:
+        look = "card held"
+    let shift: Pixel_T = (Pixel_T(10.0) if len(c.labels) > 0 else Pixel_T(0.0))
+    let badged: bool = c.due != "" or c.complete                # a badge: the due day, or "Done"
+    let two_rows: bool = c.note != "" or badged          # the note and the due day, under the title
+    let title_y: Pixel_T = (y + 26.0 + shift if two_rows else y + CARD_HEIGHT / 2.0 + 4.0 + shift / 2.0)
+    let row_y: Pixel_T = y + 44.0 + shift
+    let badge: str = due_look(c, today_iso())
+    let ink: str = ("#334155" if badge == "due" else "white")     # the clock's, as the badge's text
+    let bx: Pixel_T = x + w - 70.0                                  # the badge's left edge
+    let cx: Pixel_T = bx + 10.0                                     # its clock's centre
+    let cy: Pixel_T = row_y - 3.5
+    let title_n: int = (28 if len(c.checks) > 0 else 36)
+    var chips: []Html = []
+    var lx: Pixel_T = x + 10.0
+    for l in c.labels:
+        let chip: Html = label_chip(l, label_name(k, l), lx, y + 6.0)
+        let cw: Pixel_T = chip_width(label_name(k, l))
+        if lx + cw <= x + w - 8.0:
+            chips.append(chip)
+        lx = lx + cw + 5.0
+    html:
+        g:
+            rect class="shadow" x=f"{x:.1f}" y=f"{y + 2.0:.1f}" width=f"{float(w):.0f}" height=f"{float(CARD_HEIGHT):.0f}" rx="7"
+            rect class=look x=f"{x:.1f}" y=f"{y:.1f}" width=f"{float(w):.0f}" height=f"{float(CARD_HEIGHT):.0f}" rx="7"
+            for chip in chips:
+                + chip
+            text class=("title finished" if c.complete else "title") x=f"{x + 16.0:.1f}" y=f"{title_y:.1f}": short(c.title, title_n)
+            if c.note != "":
+                text class="note" x=f"{x + 16.0:.1f}" y=f"{row_y:.1f}": short(c.note, (26 if badged else 44))
+            if badged:
+                rect class=badge x=f"{bx:.1f}" y=f"{row_y - 11.0:.1f}" width="60" height="15" rx="4"
+                if c.complete:
+                    polyline points=f"{cx - 3.5:.1f},{cy:.1f} {cx - 1.0:.1f},{cy + 2.5:.1f} {cx + 3.5:.1f},{cy - 2.5:.1f}" fill="none" stroke=ink stroke_width="1.6" stroke_linecap="round" stroke_linejoin="round"
+                else:
+                    circle cx=f"{cx:.1f}" cy=f"{cy:.1f}" r="4" fill="none" stroke=ink stroke_width="1.2"
+                    line x1=f"{cx:.1f}" y1=f"{cy:.1f}" x2=f"{cx:.1f}" y2=f"{cy - 2.5:.1f}" stroke=ink stroke_width="1.2" stroke_linecap="round"
+                    line x1=f"{cx:.1f}" y1=f"{cy:.1f}" x2=f"{cx + 2.0:.1f}" y2=f"{cy:.1f}" stroke=ink stroke_width="1.2" stroke_linecap="round"
+                text class=badge x=f"{bx + 20.0:.1f}" y=f"{row_y:.1f}": (day_text(c.due) if c.due != "" else "Done")
+            if len(c.checks) > 0:
+                text class="note" x=f"{x + w - 46.0:.1f}" y=f"{title_y:.1f}": f"☑ {checks_done(c)}/{len(c.checks)}"
+
+def header_html(k: Kanban_ST, i: int, x: Pixel_T) -> Html:
+    let col: Column_T = k.columns[i]
+    let count: str = f"{len(col.cards)}"
+    html:
+        g class="header":
+            rect class=("header picked" if k.picked == col.id else "header") x=f"{x + 2.0:.1f}" y=f"{TOP + 2.0:.1f}" width=f"{COLUMN_WIDTH - 4.0:.0f}" height=f"{HEADER_HEIGHT - 6.0:.0f}" rx="6"
+            circle class="dot" cx=f"{x + 19.0:.1f}" cy=f"{TOP + 20.0:.1f}" r="4" fill=column_colour(i)
+            text class="header" x=f"{x + 30.0:.1f}" y=f"{TOP + 24.0:.1f}": short(col.title, 26)
+            rect class="count" x=f"{x + COLUMN_WIDTH - 58.0:.1f}" y=f"{TOP + 10.0:.1f}" width="46" height="20" rx="10"
+            text class="count" x=f"{x + COLUMN_WIDTH - 35.0:.1f}" y=f"{TOP + 24.0:.1f}": count
+
+def add_card_html(x: Pixel_T, y: Pixel_T) -> Html:
+    html:
+        g class="add":
+            rect class="add" x=f"{x + PADDING:.1f}" y=f"{y:.1f}" width=f"{COLUMN_WIDTH - PADDING * 2.0:.0f}" height=f"{ADD_HEIGHT - 4.0:.0f}" rx="6"
+            text class="add" x=f"{x + PADDING + 10.0:.1f}" y=f"{y + 17.0:.1f}": "+ Add a card"
+
+def column_html(k: Kanban_ST, i: int, clicks: Click_Actions_T) -> Html:
+    let col: Column_T = k.columns[i]
+    let x: Pixel_T = column_left(slot(k, i))
+    let h: Pixel_T = column_height(len(col.cards))
+    html:
+        g:
+            rect class="column" x=f"{x:.1f}" y=f"{float(TOP):.1f}" width=f"{float(COLUMN_WIDTH):.0f}" height=f"{h:.1f}" rx="10"
+            + clicks.pick(col.id, header_html(k, i, x))
+            for j in 0 ..< len(col.cards):
+                + drags.draggable(id=col.cards[j],
+                                  at=Spot_T(x=Pixel_T(x + COLUMN_WIDTH / 2.0), y=Pixel_T(card_top(j) + CARD_HEIGHT / 2.0)),
+                                  spec=card_spec(k, col.cards[j]),
+                                  inner=clicks.pick(col.cards[j], card_html(k, col.cards[j], x + PADDING, card_top(j))))
+            + clicks.add_card(col.id, add_card_html(x, card_top(len(col.cards))))
+
+def side_html(k: Kanban_ST, clicks: Click_Actions_T) -> Html:
+    let y: Pixel_T = side_top(k)
+    let held: Id_T = drags.held()
+    let hot: bool = held.startswith("card-") or column_at(k, held) >= 0     # a card or a column held (a card over the bin is gone)
+    let over: bool = hot and (k.throwing == held or (held.startswith("card-") and not (held in k.cards)))  # held over the bin
+    html:
+        g:
+            + clicks.add_column(new_column_html(LEFT, y))
+            + drags.shape(id="bin", at=Spot_T(x=Pixel_T(bin_left() + SIDE_WIDTH / 2.0), y=Pixel_T(y + BIN_HEIGHT / 2.0)), inner=bin_html(bin_left(), y, hot, over))
+
+def new_column_html(x: Pixel_T, y: Pixel_T) -> Html:
+    html:
+        g class="add":
+            rect class="new-column" x=f"{x:.1f}" y=f"{y:.1f}" width=f"{float(SIDE_WIDTH):.0f}" height=f"{float(BIN_HEIGHT):.0f}" rx="10"
+            text class="add" x=f"{x + 16.0:.1f}" y=f"{y + BIN_HEIGHT / 2.0 + 4.0:.1f}": "+ Add a column"
+
+# The bin: grey; light red while a card is held (HOT); solid red, its text saying what a drop does, when the
+# card held is over it (OVER).
+def bin_html(x: Pixel_T, y: Pixel_T, hot: bool, over: bool) -> Html:
+    let look: str = ("bin over" if over else ("bin hot" if hot else "bin"))
+    let ink: str = ("white" if over else ("#e5484d" if hot else "#94a3b8"))
+    let says: str = ("Release to delete" if over else "Drop here to delete")
+    html:
+        g:
+            rect class=look x=f"{x:.1f}" y=f"{y:.1f}" width=f"{float(SIDE_WIDTH):.0f}" height=f"{float(BIN_HEIGHT):.0f}" rx="10"
+            + bin_icon(float(x + SIDE_WIDTH / 2.0) - (66.0 if over else 62.0), float(y + BIN_HEIGHT / 2.0), (16.0 if over else 14.0), ink)
+            text class=look x=f"{x + SIDE_WIDTH / 2.0 + 9.0:.1f}" y=f"{y + BIN_HEIGHT / 2.0 + 4.0:.1f}": says
+
+# The whole drawing of K, with its look, the clicks CLICKS sends.
+def drawing(self: Kanban_ST, clicks: Click_Actions_T) -> Html:
+    style "svg.kanban":
+        rect.column:        fill="#e7ecf2" stroke="none"
+        rect.header:        fill="transparent" cursor="pointer"
+        rect.header.picked: fill="#dbe7ff"
+        text.header:        font_size="13px" font_weight=600 fill="#1f2937" pointer_events="none"
+        rect.count:         fill="#dfe3ea"
+        text.count:         font_size="11px" font_weight=600 fill="#4b5563" text_anchor="middle" pointer_events="none"
+        rect.shadow:        fill="#0f172a" opacity=0.06
+        rect.card:          fill="white" stroke="#e1e6ee" stroke_width=1
+        rect.held:          fill="#f5f9ff" stroke="#3b82f6" stroke_width=1.5
+        rect.card.picked:   stroke="#3b82f6" stroke_width=2
+        text.title:         font_size="12.5px" font_weight=600 fill="#1f2937" pointer_events="none"
+        text.title.finished: fill="#94a3b8" text_decoration="line-through"
+        text.chip:          font_size="9px" font_weight=600 fill="white" pointer_events="none"
+        text.chip.dark:     fill="#422006"
+        text.note:          font_size="11px" fill="#6b7280" pointer_events="none"
+        rect.due:           fill="#e2e8f0"
+        rect.due.late:      fill="#e5484d"
+        rect.due.done:      fill="#22a06b"
+        text.due:           font_size="10px" font_weight=600 fill="#334155" text_anchor="start" pointer_events="none"
+        text.due.late:      fill="white"
+        text.due.done:      fill="white"
+        rect.add:           fill="transparent" cursor="pointer"
+        rect.add:hover:     fill="#e2e8f0"
+        rect.new-column:    fill="#f8fafc" stroke="#cbd5e1" stroke_dasharray="5 4" cursor="pointer"
+        rect.new-column:hover: fill="#eef2f7"
+        text.add:           font_size="12px" fill="#64748b" pointer_events="none"
+        rect.bin:           fill="#f8fafc" stroke="#cbd5e1" stroke_dasharray="5 4"
+        rect.bin.hot:       fill="#fdecec" stroke="#e5484d"
+        rect.bin.over:      fill="#e5484d" stroke="#b42318" stroke_dasharray="0"
+        text.bin.over:      fill="white" font_weight=600
+        text.bin:           font_size="12px" fill="#94a3b8" text_anchor="middle" pointer_events="none"
+        g.draggable:        cursor="grab"
+    let w: Pixel_T = wide(self)
+    let h: Pixel_T = high(self)
+    let box: str = f"0 0 {float(w):.0f} {float(h):.0f}"
+    html:
+        svg viewBox=box width=f"{float(w):.0f}" height=f"{float(h):.0f}" class="kanban dragging":
+            for i in drawing_order(self):
+                if self.columns[i].id != self.throwing:
+                    + drags.draggable(id=self.columns[i].id,
+                                      at=Spot_T(x=Pixel_T(column_left(slot(self, i)) + COLUMN_WIDTH / 2.0),
+                                                y=Pixel_T(TOP + HEADER_HEIGHT / 2.0)),
+                                      spec=column_spec(self, self.columns[i].id),
+                                      inner=column_html(self, i, clicks))
+            + side_html(self, clicks)
+
+# ---- The tests: ady2nim c -r kanban_view.ady (make test) ----
+if __name__ == "__main__":
+    def as_is(e: Html) -> Html:
+        return e
+    def as_is_for(id: Id_T, e: Html) -> Html:
+        return e
+    var plain: Click_Actions_T
+    plain.pick = as_is_for
+    plain.add_card = as_is_for
+    plain.add_column = as_is
+    let k: Kanban_ST = new_kanban()
+    assert drawing_order(k) == [1, 2, 0]                                # doing, done, todo
+    let svg: str = str(drawing(k, plain))
+    assert svg.count("class=\"draggable\"") == 3 + 6 and "Fix the login bug" in svg and "&#x2F;" not in svg
+    # a column dropped on the bin is not drawn while the page asks, and the others close up
+    let asking: str = str(drawing(column_dropped(k, "todo"), plain))
+    assert "Write the spec" not in asking and "Fix the login bug" in asking and slot(column_dropped(k, "todo"), 1) == 0
+    assert svg.count("+ Add a card") == 3 and "+ Add a column" in svg and "data-shape=\"bin\"" in svg
+    assert len(column_spec(k, "todo").states) == 3 + 1 and column_spec(k, "todo").targets[3] == "bin"
+    let spec: Drag_Spec_Of[Kanban_ST] = card_spec(k, "card-1")
+    assert len(spec.states) == 8 + 1 and spec.targets[8] == "bin" and len(spec.states[8].cards) == 5
+    assert short("Build the prototype", 10) == "Build the…" and label_colour("green") == "#22a06b"
+    assert float(wide(k)) == 14.0 + 3.0 * 304.0 - 14.0 + 14.0 and float(high(k)) == float(side_top(k)) + 50.0 + 14.0
+    let bin_over: str = str(bin_html(Pixel_T(0.0), Pixel_T(0.0), True, True))
+    assert "class=\"bin over\"" in bin_over and "Release to delete" in bin_over
+    assert "Drop here to delete" in str(bin_html(Pixel_T(0.0), Pixel_T(0.0), True, False)) and "class=\"bin hot\"" in str(bin_html(Pixel_T(0.0), Pixel_T(0.0), True, False))
+    assert day_text("2026-12-05") == "Dec 5" and day_text("2026-01-15") == "Jan 15"
+    var due_card: Card_T = k.cards["card-1"]
+    due_card.due = "2026-12-15"
+    assert due_look(due_card, "2026-12-17") == "due late" and due_look(due_card, "2026-12-10") == "due"
+    due_card.complete = True
+    assert due_look(due_card, "2026-12-17") == "due done"
+    print "kanban_view: ok"
