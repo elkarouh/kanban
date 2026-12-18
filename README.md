@@ -55,3 +55,7 @@ make single-file  # kanban.html: one file, the board and what was done to it
 
 The dragging follows the `kanban` demo of [Dragology](https://github.com/declarative-dragging/dragology),
 declarative dragging, here made into a board to work with.
+
+## Licence
+
+MIT, see [LICENSE](LICENSE).
