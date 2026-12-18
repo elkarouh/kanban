@@ -31355,16 +31355,16 @@ function nimCopyAux(dest_p0, src_p1, n_p2) {
 function initDoc_Tab__browser_u1833(self_p0, shown_p1) {
   var F = {procname: "browser.initDoc_Tab", prev: framePtr, filename: "/root/.cache/adascript/cache-AA032B94006C240C/browser.nim", line: 0};
   framePtr = F;
-    F.line = 764;
+    F.line = 766;
     F.filename = "browser.nim";
     self_p0.shown = nimCopy(null, shown_p1, NTI33554449);
-    F.line = 765;
-    self_p0.current = nimCopy(null, [], NTI33554449);
-    F.line = 766;
-    self_p0.dirty = false;
     F.line = 767;
-    self_p0.last_file = null;
+    self_p0.current = nimCopy(null, [], NTI33554449);
     F.line = 768;
+    self_p0.dirty = false;
+    F.line = 769;
+    self_p0.last_file = null;
+    F.line = 770;
     self_p0.data = nimCopy(null, [], NTI33554449);
   framePtr = F.prev;
 
@@ -31376,7 +31376,7 @@ function newDoc_Tab__browser_u1836(shown_p0) {
 
   var F = {procname: "browser.newDoc_Tab", prev: framePtr, filename: "/root/.cache/adascript/cache-AA032B94006C240C/browser.nim", line: 0};
   framePtr = F;
-    F.line = 771;
+    F.line = 773;
     F.filename = "browser.nim";
     initDoc_Tab__browser_u1833(result_671090478[0], shown_p0);
   framePtr = F.prev;
@@ -31391,7 +31391,7 @@ function place_buttons__browser_u1843() {
   var F = {procname: "browser.place_buttons", prev: framePtr, filename: "/root/.cache/adascript/cache-AA032B94006C240C/browser.nim", line: 0};
   framePtr = F;
   BeforeRet: {
-    F.line = 783;
+    F.line = 785;
     F.filename = "browser.nim";
     result_671090484 = (function() { var place = document.getElementById('doc-place'), bar = document.querySelector('div.document'); if (!bar) return false; if (!place) { var band = document.createElement('div'); band.className = 'doc-band'; band.style.background = 'rgb(15, 23, 42)'; var name = document.createElement('span'); name.className = 'doc-band-title'; name.textContent = document.title; place = document.createElement('span'); place.id = 'doc-place'; band.appendChild(name); band.appendChild(place); bar.appendChild(band); } var nb = document.getElementById('doc-new'); if (nb) nb.style.display = 'none'; ['doc-load', 'doc-save', 'doc-save-as'].forEach(function(id) { var b = document.getElementById(id); if (b) place.appendChild(b); }); var n = document.getElementById('doc-name'); if (n) n.style.display = 'none'; var box = place, bg = ''; while (box && box.nodeType === 1) { bg = getComputedStyle(box).backgroundColor; if (bg && bg !== 'transparent' && bg !== 'rgba(0, 0, 0, 0)') break; box = box.parentElement; } bar.classList.add('placed'); bar.style.setProperty('--doc-tab-bar', bg || 'rgb(15, 23, 42)'); if (box && box.nodeType === 1 && !bar.contains(box)) { var cs = getComputedStyle(box); bar.style.marginLeft = cs.marginLeft; bar.style.marginRight = cs.marginRight; bar.style.paddingLeft = cs.paddingLeft; } return true; })();
     break BeforeRet;
@@ -31683,7 +31683,7 @@ function page_alone__browser_u1828() {
   var F = {procname: "browser.page_alone", prev: framePtr, filename: "/root/.cache/adascript/cache-AA032B94006C240C/browser.nim", line: 0};
   framePtr = F;
   BeforeRet: {
-    F.line = 754;
+    F.line = 756;
     F.filename = "browser.nim";
     result_671090469 = (typeof window.adascriptStreams !== 'undefined');
     break BeforeRet;
@@ -32278,20 +32278,20 @@ function first_name__browser_u1912() {
   var F = {procname: "document_buttons.first_name", prev: framePtr, filename: "/root/.cache/adascript/cache-AA032B94006C240C/browser.nim", line: 0};
   framePtr = F;
   BeforeRet: {
-    F.line = 815;
+    F.line = 817;
     F.filename = "browser.nim";
     var name_671090554 = nimCopy(null, this.file3, NTI33554449);
     if (eqStrings(name_671090554, [])) {
-    F.line = 817;
+    F.line = 819;
     var bar_671090556 = find__browser_u344(page_671088974, [100,105,118,46,100,111,99,117,109,101,110,116]);
     if (isSome__browser_u1875(bar_671090556)) {
-    F.line = 819;
+    F.line = 821;
     name_671090554 = nimCopy(null, attr__browser_u568(get__browser_u1895(bar_671090556), [100,97,116,97,45,102,105,108,101]), NTI33554449);
     }
     
     }
     
-    F.line = 820;
+    F.line = 822;
     if (!(eqStrings(name_671090554, []))) {
     Temporary1 = name_671090554;
     }
@@ -32317,7 +32317,7 @@ function first_shown__browser_u1939() {
   var F = {procname: "document_buttons.first_shown", prev: framePtr, filename: "/root/.cache/adascript/cache-AA032B94006C240C/browser.nim", line: 0};
   framePtr = F;
   BeforeRet: {
-    F.line = 825;
+    F.line = 827;
     F.filename = "browser.nim";
     if (page_alone__browser_u1828()) {
     Temporary1 = [68,101,102,97,117,108,116,32,100,97,116,97];
@@ -32355,7 +32355,7 @@ function label__browser_u1948(t_p0) {
   var F = {procname: "document_buttons.label", prev: framePtr, filename: "/root/.cache/adascript/cache-AA032B94006C240C/browser.nim", line: 0};
   framePtr = F;
   BeforeRet: {
-    F.line = 832;
+    F.line = 834;
     F.filename = "browser.nim";
     if (t_p0.dirty) {
     Temporary1 = (t_p0.shown).concat([32,40,117,110,115,97,118,101,100,32,99,104,97,110,103,101,115,41]);
@@ -32379,16 +32379,16 @@ function tab_strip__browser_u1845() {
   var F = {procname: "browser.tab_strip", prev: framePtr, filename: "/root/.cache/adascript/cache-AA032B94006C240C/browser.nim", line: 0};
   framePtr = F;
   BeforeRet: {
-    F.line = 787;
+    F.line = 789;
     F.filename = "browser.nim";
     var strip_671090488 = (function(c) { var t = document.getElementById('doc-tabs'); if (t) return t; var bar = document.querySelector('div.document'); if (!bar) return null; t = document.createElement('div'); t.id = 'doc-tabs'; bar.insertBefore(t, bar.firstChild); var s = document.createElement('style'); s.textContent = c; document.head.appendChild(s); return t; })("#doc-tabs { display: flex; flex-wrap: wrap; gap: 0.3em; margin-top: 0.4em; } #doc-tabs:empty { display: none; } .doc-tab { display: inline-flex; align-items: center; gap: 0.4em; padding: 0.25em 0.4em 0.25em 0.7em; border: 1px solid #cbd5e1; border-radius: 6px 6px 0 0; background: #e5e7eb; color: #374151; font-size: 0.9em; cursor: pointer; } .doc-tab:hover { background: #f3f4f6; } .doc-tab.current { background: white; font-weight: 600; border-bottom-color: white; } .doc-tab-close { border: none; background: none; padding: 0 0.2em; font-size: 1.1em; line-height: 1; color: #6b7280; cursor: pointer; border-radius: 4px; } .doc-tab-close:hover { background: #d1d5db; color: #111827; } div.document.placed #doc-tabs { margin-top: 0; gap: 2px; align-items: flex-end; } div.document.placed .doc-tab { border: none; border-radius: 8px 8px 0 0; background: #e2e8f0; padding: 0.4em 0.4em 0.4em 0.9em; } div.document.placed .doc-tab:hover { background: #f1f5f9; } div.document.placed .doc-tab.current { background: var(--doc-tab-bar); color: white; } div.document.placed .doc-tab.current .doc-tab-close { color: #cbd5e1; } div.document.placed .doc-tab.current .doc-tab-close:hover { background: rgba(255,255,255,0.18); color: white; } div.document.placed .doc-tab-add { align-self: center; border: none; background: none; font-size: 1.3em; line-height: 1; padding: 0.1em 0.45em; margin-left: 2px; color: #475569; border-radius: 6px; cursor: pointer; } div.document.placed .doc-tab-add:hover { background: #e2e8f0; color: #0f172a; } div.document .doc-band { display: flex; align-items: center; gap: 16px; padding: 10px 16px; color: white; border-radius: 0 8px 8px 8px; margin-bottom: 1em; } .doc-band-title { font-weight: 700; } @media print { div.document { display: none; } } #doc-place { display: flex; gap: 6px; margin-left: auto; } #doc-place button { background: rgba(255,255,255,0.08); color: inherit; border: 1px solid rgba(255,255,255,0.28); border-radius: 6px; padding: 4px 10px; font: inherit; font-size: 0.85em; cursor: pointer; } #doc-place button:hover { background: rgba(255,255,255,0.2); }");
     if ((strip_671090488 == null)) {
-    F.line = 789;
+    F.line = 791;
     result_671090487 = nimCopy(result_671090487, none__browser_u357(), NTI671088937);
     break BeforeRet;
     }
     
-    F.line = 790;
+    F.line = 792;
     result_671090487 = nimCopy(result_671090487, some__browser_u382(strip_671090488), NTI671088937);
     break BeforeRet;
   };
@@ -32701,7 +32701,7 @@ function html_text__browser_u1862(text_p0) {
   var F = {procname: "browser.html_text", prev: framePtr, filename: "/root/.cache/adascript/cache-AA032B94006C240C/browser.nim", line: 0};
   framePtr = F;
   BeforeRet: {
-    F.line = 795;
+    F.line = 797;
     F.filename = "browser.nim";
     result_671090504 = nimCopy(null, nsuReplaceStr(nsuReplaceStr(nsuReplaceStr(nsuReplaceStr(text_p0, [38], [38,97,109,112,59]), [60], [38,108,116,59]), [62], [38,103,116,59]), [34], [38,113,117,111,116,59]), NTI33554449);
     break BeforeRet;
@@ -32720,18 +32720,18 @@ function draw__browser_u1951() {
   var F = {procname: "document_buttons.draw", prev: framePtr, filename: "/root/.cache/adascript/cache-AA032B94006C240C/browser.nim", line: 0};
   framePtr = F;
   BeforeRet: {
-    F.line = 836;
+    F.line = 838;
     F.filename = "browser.nim";
     var there_671090593 = find__browser_u344(page_671088974, [35,100,111,99,45,110,97,109,101]);
     if (isSome__browser_u1875(there_671090593)) {
-    F.line = 838;
+    F.line = 840;
     set_text__browser_u716(get__browser_u1895(there_671090593), label__browser_u1948(this.tabs1[chckIndx(this.at2, 0, (this.tabs1).length - 1)]));
     }
     
-    F.line = 839;
+    F.line = 841;
     var strip_671090617 = tab_strip__browser_u1845();
     if (isNone__browser_u1903(strip_671090617)) {
-    F.line = 841;
+    F.line = 843;
     break BeforeRet;
     }
     
@@ -32743,21 +32743,21 @@ function draw__browser_u1951() {
       }
       
     if (((this.tabs1).length < Temporary1)) {
-    F.line = 843;
+    F.line = 845;
     set_html__browser_u698(get__browser_u1895(strip_671090617), []);
-    F.line = 844;
+    F.line = 846;
     break BeforeRet;
     }
     
-    F.line = 845;
+    F.line = 847;
     var out_671090644 = [];
     Label2: {
-      F.line = 846;
+      F.line = 848;
       var i_671090652 = 0;
       F.line = 126;
       F.filename = "iterators_1.nim";
       var colontmp__536870923 = 0;
-      F.line = 846;
+      F.line = 848;
       F.filename = "browser.nim";
       colontmp__536870923 = (this.tabs1).length;
       F.line = 128;
@@ -32767,12 +32767,12 @@ function draw__browser_u1951() {
         F.line = 129;
           Label4: while (true) {
           if (!(i_536870924 < colontmp__536870923)) break Label4;
-            F.line = 846;
+            F.line = 848;
             F.filename = "browser.nim";
             i_671090652 = i_536870924;
-            F.line = 847;
+            F.line = 849;
             var t_671090653 = nimCopy(null, this.tabs1[chckIndx(i_671090652, 0, (this.tabs1).length - 1)], NTI671088926);
-            F.line = 848;
+            F.line = 850;
             if (t_671090653.dirty) {
             Temporary5 = [32,38,98,117,108,108,59];
             }
@@ -32781,7 +32781,7 @@ function draw__browser_u1951() {
             }
             
             var mark_671090654 = nimCopy(null, Temporary5, NTI33554449);
-            F.line = 849;
+            F.line = 851;
             if ((i_671090652 == this.at2)) {
             Temporary6 = [32,99,117,114,114,101,110,116];
             }
@@ -32790,33 +32790,33 @@ function draw__browser_u1951() {
             }
             
             var state_671090655 = nimCopy(null, Temporary6, NTI33554449);
-            F.line = 850;
+            F.line = 852;
             Label7: {
-              F.line = 850;
+              F.line = 852;
               var fmtRes_671090660 = [mnewString(0)];
-              F.line = 850;
+              F.line = 852;
               fmtRes_671090660[0].push.apply(fmtRes_671090660[0], [60,115,112,97,110,32,99,108,97,115,115,61,34,100,111,99,45,116,97,98]);;
-              F.line = 850;
+              F.line = 852;
               formatValue__browser_u446(fmtRes_671090660, 0, state_671090655);
-              F.line = 850;
+              F.line = 852;
               fmtRes_671090660[0].push.apply(fmtRes_671090660[0], [34,32,100,97,116,97,45,116,97,98,61,34]);;
-              F.line = 850;
+              F.line = 852;
               formatValue__browser_u2026(fmtRes_671090660, 0, i_671090652);
-              F.line = 850;
+              F.line = 852;
               fmtRes_671090660[0].push.apply(fmtRes_671090660[0], [34,32,116,105,116,108,101,61,34]);;
-              F.line = 850;
+              F.line = 852;
               formatValue__browser_u446(fmtRes_671090660, 0, html_text__browser_u1862(label__browser_u1948(t_671090653)));
-              F.line = 850;
+              F.line = 852;
               fmtRes_671090660[0].push.apply(fmtRes_671090660[0], [34,62]);;
-              F.line = 850;
+              F.line = 852;
               formatValue__browser_u446(fmtRes_671090660, 0, html_text__browser_u1862(t_671090653.shown));
-              F.line = 850;
+              F.line = 852;
               formatValue__browser_u446(fmtRes_671090660, 0, mark_671090654);
-              F.line = 850;
+              F.line = 852;
               fmtRes_671090660[0].push.apply(fmtRes_671090660[0], [60,98,117,116,116,111,110,32,116,121,112,101,61,34,98,117,116,116,111,110,34,32,99,108,97,115,115,61,34,100,111,99,45,116,97,98,45,99,108,111,115,101,34,32,100,97,116,97,45,116,97,98,61,34]);;
-              F.line = 850;
+              F.line = 852;
               formatValue__browser_u2026(fmtRes_671090660, 0, i_671090652);
-              F.line = 850;
+              F.line = 852;
               fmtRes_671090660[0].push.apply(fmtRes_671090660[0], [34,32,116,105,116,108,101,61,34,67,108,111,115,101,32,116,104,105,115,32,100,111,99,117,109,101,110,116,34,62,38,116,105,109,101,115,59,60,47,98,117,116,116,111,110,62,60,47,115,112,97,110,62]);;
             };
             out_671090644 = nimCopy(null, (out_671090644).concat(fmtRes_671090660[0]), NTI33554449);
@@ -32827,12 +32827,12 @@ function draw__browser_u1951() {
       };
     };
     if (this.placed0) {
-    F.line = 852;
+    F.line = 854;
     F.filename = "browser.nim";
     out_671090644 = nimCopy(null, (out_671090644).concat(makeNimstrLit("<button type=\"button\" class=\"doc-tab-add\" title=\"A new document, in a tab of its own\">+</button>")), NTI33554449);
     }
     
-    F.line = 853;
+    F.line = 855;
     set_html__browser_u698(get__browser_u1895(strip_671090617), out_671090644);
   };
   framePtr = F.prev;
@@ -32846,13 +32846,13 @@ function loaded__browser_u2090(e_p0) {
 
   var F = {procname: "document_buttons.loaded", prev: framePtr, filename: "/root/.cache/adascript/cache-AA032B94006C240C/browser.nim", line: 0};
   framePtr = F;
-    F.line = 863;
+    F.line = 865;
     F.filename = "browser.nim";
     this.placed0 = place_buttons__browser_u1843();
-    F.line = 864;
+    F.line = 866;
     Temporary1 = first_shown__browser_u1939.bind(this); Temporary1.ClP_0 = first_shown__browser_u1939; Temporary1.ClE_0 = this;
     this.tabs1[chckIndx(this.at2, 0, (this.tabs1).length - 1)].shown = nimCopy(null, Temporary1(), NTI33554449);
-    F.line = 865;
+    F.line = 867;
     Temporary2 = draw__browser_u1951.bind(this); Temporary2.ClP_0 = draw__browser_u1951; Temporary2.ClE_0 = this;
     Temporary2();
   framePtr = F.prev;
@@ -32902,7 +32902,7 @@ function servers_own__browser_u2122() {
   var F = {procname: "document_buttons.servers_own", prev: framePtr, filename: "/root/.cache/adascript/cache-AA032B94006C240C/browser.nim", line: 0};
   framePtr = F;
   BeforeRet: {
-    F.line = 878;
+    F.line = 880;
     F.filename = "browser.nim";
     if (!(!(page_alone__browser_u1828()) && eqStrings(this.tabs1[chckIndx(this.at2, 0, (this.tabs1).length - 1)].current, []))) Temporary1 = false; else {      Temporary2 = first_name__browser_u1912.bind(this); Temporary2.ClP_0 = first_name__browser_u1912; Temporary2.ClE_0 = this;
       Temporary1 = eqStrings(this.tabs1[chckIndx(this.at2, 0, (this.tabs1).length - 1)].shown, Temporary2());    }    result_671090763 = Temporary1;
@@ -33085,16 +33085,16 @@ function views__browser_u2092() {
   var F = {procname: "document_buttons.views", prev: framePtr, filename: "/root/.cache/adascript/cache-AA032B94006C240C/browser.nim", line: 0};
   framePtr = F;
   BeforeRet: {
-    F.line = 871;
+    F.line = 873;
     F.filename = "browser.nim";
     var bar_671090735 = find__browser_u344(page_671088974, [100,105,118,46,100,111,99,117,109,101,110,116]);
     if (isNone__browser_u1903(bar_671090735)) {
-    F.line = 873;
+    F.line = 875;
     result_671090733 = nimCopy(null, [], NTI989855770);
     break BeforeRet;
     }
     
-    F.line = 874;
+    F.line = 876;
     result_671090733 = nimCopy(null, nsuSplitString(attr__browser_u568(get__browser_u1895(bar_671090735), [100,97,116,97,45,118,105,101,119,115]), [32], (-1)), NTI721420702);
     break BeforeRet;
   };
@@ -33114,19 +33114,19 @@ function heard__browser_u2124(news_p0) {
   BeforeRet: {
       if (this.tabs1[chckIndx(this.at2, 0, (this.tabs1).length - 1)].dirty) Temporary1 = true; else {        Temporary2 = servers_own__browser_u2122.bind(this); Temporary2.ClP_0 = servers_own__browser_u2122; Temporary2.ClE_0 = this;
         Temporary1 = Temporary2();      }    if (Temporary1) {
-    F.line = 885;
+    F.line = 887;
     F.filename = "browser.nim";
     break BeforeRet;
     }
     
-    F.line = 886;
+    F.line = 888;
     var words_671090766 = nsuSplitString(news_p0, [32], (-1));
-    F.line = 887;
+    F.line = 889;
     var path_671090770 = nimCopy(null, words_671090766[chckIndx(((words_671090766).length - 1), 0, (words_671090766).length - 1)], NTI33554449);
     if ((!(eqStrings(path_671090770, [47,97,108,108])) && !(contains__stdZenumutils_u50(views__browser_u2092(), path_671090770)))) {
-    F.line = 889;
+    F.line = 891;
     this.tabs1[chckIndx(this.at2, 0, (this.tabs1).length - 1)].dirty = true;
-    F.line = 890;
+    F.line = 892;
     Temporary3 = draw__browser_u1951.bind(this); Temporary3.ClP_0 = draw__browser_u1951; Temporary3.ClE_0 = this;
     Temporary3();
     }
@@ -33210,7 +33210,7 @@ function ask_yes__browser_u1580(question_p0) {
 function forget_file__browser_u1808() {
   var F = {procname: "browser.forget_file", prev: framePtr, filename: "/root/.cache/adascript/cache-AA032B94006C240C/browser.nim", line: 0};
   framePtr = F;
-    F.line = 724;
+    F.line = 726;
     F.filename = "browser.nim";
     (function() { window.adascriptLastFile = window.adascriptOwnFile || null; })();
   framePtr = F.prev;
@@ -34375,23 +34375,23 @@ function show_tab__browser_u2142(i_p0) {
 
   var F = {procname: "document_buttons.show_tab", prev: framePtr, filename: "/root/.cache/adascript/cache-AA032B94006C240C/browser.nim", line: 0};
   framePtr = F;
-    F.line = 907;
+    F.line = 909;
     F.filename = "browser.nim";
     this.at2 = i_p0;
     if (eqStrings(this.tabs1[chckIndx(i_p0, 0, (this.tabs1).length - 1)].data, [])) {
-    F.line = 909;
+    F.line = 911;
     send_request__browser_u952([68,69,76,69,84,69], [47,100,111,99,117,109,101,110,116], initTable__jsZjsffi_u22(32), [35,112,114,111,98,108,101,109], []);
     }
     else {
-      F.line = 911;
+      F.line = 913;
     send_request__browser_u952([80,85,84], [47,100,111,99,117,109,101,110,116], toTable__browser_u2160([nimCopy(null, {Field0: [100,97,116,97], Field1: nimCopy(null, this.tabs1[chckIndx(i_p0, 0, (this.tabs1).length - 1)].data, NTI33554449)}, NTI671090146)]), [35,112,114,111,98,108,101,109], []);
     }
     
-    F.line = 912;
-    this.tabs1[chckIndx(i_p0, 0, (this.tabs1).length - 1)].data = nimCopy(null, [], NTI33554449);
-    F.line = 913;
-    (window.adascriptLastFile = this.tabs1[chckIndx(i_p0, 0, (this.tabs1).length - 1)].last_file);
     F.line = 914;
+    this.tabs1[chckIndx(i_p0, 0, (this.tabs1).length - 1)].data = nimCopy(null, [], NTI33554449);
+    F.line = 915;
+    (window.adascriptLastFile = this.tabs1[chckIndx(i_p0, 0, (this.tabs1).length - 1)].last_file);
+    F.line = 916;
     Temporary1 = draw__browser_u1951.bind(this); Temporary1.ClP_0 = draw__browser_u1951; Temporary1.ClE_0 = this;
     Temporary1();
   framePtr = F.prev;
@@ -34410,33 +34410,33 @@ function close_tab__browser_u2403(i_p0) {
   var F = {procname: "document_buttons.close_tab", prev: framePtr, filename: "/root/.cache/adascript/cache-AA032B94006C240C/browser.nim", line: 0};
   framePtr = F;
   BeforeRet: {
-    F.line = 982;
+    F.line = 984;
     F.filename = "browser.nim";
     var t_671091045 = nimCopy(null, this.tabs1[chckIndx(i_p0, 0, (this.tabs1).length - 1)], NTI671088926);
       if (!t_671091045.dirty) Temporary1 = false; else {        Label2: {
-          F.line = 983;
+          F.line = 985;
           var fmtRes_671091050 = [mnewString(0)];
-          F.line = 983;
+          F.line = 985;
           fmtRes_671091050[0].push.apply(fmtRes_671091050[0], [67,108,111,115,101,32]);;
-          F.line = 983;
+          F.line = 985;
           formatValue__browser_u446(fmtRes_671091050, 0, t_671091045.shown);
-          F.line = 983;
+          F.line = 985;
           fmtRes_671091050[0].push.apply(fmtRes_671091050[0], [63,32,73,116,115,32,99,104,97,110,103,101,115,32,97,114,101,32,110,111,116,32,115,97,118,101,100,46]);;
         };
         Temporary1 = !(ask_yes__browser_u1580(fmtRes_671091050[0]));      }    if (Temporary1) {
-    F.line = 984;
+    F.line = 986;
     break BeforeRet;
     }
     
-    F.line = 985;
+    F.line = 987;
     var left_671091060 = [];
     Label3: {
-      F.line = 986;
+      F.line = 988;
       var j_671091068 = 0;
       F.line = 126;
       F.filename = "iterators_1.nim";
       var colontmp__536870938 = 0;
-      F.line = 986;
+      F.line = 988;
       F.filename = "browser.nim";
       colontmp__536870938 = (this.tabs1).length;
       F.line = 128;
@@ -34446,11 +34446,11 @@ function close_tab__browser_u2403(i_p0) {
         F.line = 129;
           Label5: while (true) {
           if (!(i_536870939 < colontmp__536870938)) break Label5;
-            F.line = 986;
+            F.line = 988;
             F.filename = "browser.nim";
             j_671091068 = i_536870939;
             if (!((j_671091068 == i_p0))) {
-            F.line = 988;
+            F.line = 990;
             var Temporary6 = nimCopy(null, this.tabs1[chckIndx(j_671091068, 0, (this.tabs1).length - 1)], NTI671088926);
             left_671091060.push(Temporary6);;
             }
@@ -34462,26 +34462,26 @@ function close_tab__browser_u2403(i_p0) {
       };
     };
     if (((left_671091060).length == 0)) {
-    F.line = 990;
+    F.line = 992;
     F.filename = "browser.nim";
     this.tabs1 = nimCopy(null, [newDoc_Tab__browser_u1836([68,101,102,97,117,108,116,32,100,97,116,97])], NTI671089960);
-    F.line = 991;
-    forget_file__browser_u1808();
-    F.line = 992;
-    this.tabs1[chckIndx(0, 0, (this.tabs1).length - 1)].last_file = (window.adascriptLastFile || null);
     F.line = 993;
+    forget_file__browser_u1808();
+    F.line = 994;
+    this.tabs1[chckIndx(0, 0, (this.tabs1).length - 1)].last_file = (window.adascriptLastFile || null);
+    F.line = 995;
     Temporary7 = show_tab__browser_u2142.bind(this); Temporary7.ClP_0 = show_tab__browser_u2142; Temporary7.ClE_0 = this;
     Temporary7(0);
-    F.line = 994;
+    F.line = 996;
     break BeforeRet;
     }
     
-    F.line = 995;
+    F.line = 997;
     var was_671091080 = this.at2;
-    F.line = 996;
+    F.line = 998;
     this.tabs1 = nimCopy(null, left_671091060, NTI671090347);
     if ((i_p0 == was_671091080)) {
-    F.line = 998;
+    F.line = 1000;
     Temporary8 = show_tab__browser_u2142.bind(this); Temporary8.ClP_0 = show_tab__browser_u2142; Temporary8.ClE_0 = this;
     if ((i_p0 < (this.tabs1).length)) {
     Temporary9 = i_p0;
@@ -34493,7 +34493,7 @@ function close_tab__browser_u2403(i_p0) {
     Temporary8(Temporary9);
     }
     else {
-      F.line = 1000;
+      F.line = 1002;
       if ((i_p0 < was_671091080)) {
       Temporary10 = (was_671091080 - 1);
       }
@@ -34502,7 +34502,7 @@ function close_tab__browser_u2403(i_p0) {
       }
       
       this.at2 = Temporary10;
-      F.line = 1001;
+      F.line = 1003;
       Temporary11 = draw__browser_u1951.bind(this); Temporary11.ClP_0 = draw__browser_u1951; Temporary11.ClE_0 = this;
       Temporary11();
     }
@@ -35112,11 +35112,11 @@ function request_text__browser_u1630(method_p0, url_p1, body_p2, handler_p3) {
 function document_said__browser_u1867(words_p0) {
   var F = {procname: "document_buttons.document_said", prev: framePtr, filename: "/root/.cache/adascript/cache-AA032B94006C240C/browser.nim", line: 0};
   framePtr = F;
-    F.line = 810;
+    F.line = 812;
     F.filename = "browser.nim";
     var there_671090510 = find__browser_u344(page_671088974, [35,112,114,111,98,108,101,109]);
     if (isSome__browser_u1875(there_671090510)) {
-    F.line = 812;
+    F.line = 814;
     set_text__browser_u716(get__browser_u1895(there_671090510), words_p0);
     }
     
@@ -35130,18 +35130,18 @@ function kept__browser_u2139(status_p0, answer_p1) {
   framePtr = F;
   BeforeRet: {
     if ((!((status_p0 == 200)) || eqStrings(answer_p1, []))) {
-    F.line = 898;
+    F.line = 900;
     F.filename = "browser.nim";
     document_said__browser_u1867([84,104,101,32,100,111,99,117,109,101,110,116,32,99,111,117,108,100,32,110,111,116,32,98,101,32,114,101,97,100,46]);
-    F.line = 899;
+    F.line = 901;
     break BeforeRet;
     }
     
-    F.line = 900;
-    this.HEX3Aup.tabs1[chckIndx(this.HEX3Aup.at2, 0, (this.HEX3Aup.tabs1).length - 1)].data = nimCopy(null, answer_p1, NTI33554449);
-    F.line = 901;
-    this.HEX3Aup.tabs1[chckIndx(this.HEX3Aup.at2, 0, (this.HEX3Aup.tabs1).length - 1)].last_file = this.last1;
     F.line = 902;
+    this.HEX3Aup.tabs1[chckIndx(this.HEX3Aup.at2, 0, (this.HEX3Aup.tabs1).length - 1)].data = nimCopy(null, answer_p1, NTI33554449);
+    F.line = 903;
+    this.HEX3Aup.tabs1[chckIndx(this.HEX3Aup.at2, 0, (this.HEX3Aup.tabs1).length - 1)].last_file = this.last1;
+    F.line = 904;
     this.go2();
   };
   framePtr = F.prev;
@@ -35154,18 +35154,18 @@ function keep_shown__browser_u2135(last_p0, go_p1) {
 
   var F = {procname: "document_buttons.keep_shown", prev: framePtr, filename: "/root/.cache/adascript/cache-AA032B94006C240C/browser.nim", line: 0};
   framePtr = F;
-    F.line = 903;
+    F.line = 905;
     F.filename = "browser.nim";
     var HEX3Aenv_536871040 = null;
-    F.line = 903;
+    F.line = 905;
     HEX3Aenv_536871040 = {m_type: NTI536870920, HEX3Aup: null, last1: null, go2: null};
-    F.line = 895;
+    F.line = 897;
     HEX3Aenv_536871040.last1 = last_p0;
-    F.line = 895;
+    F.line = 897;
     HEX3Aenv_536871040.go2 = go_p1;
-    F.line = 895;
+    F.line = 897;
     HEX3Aenv_536871040.HEX3Aup = this;
-    F.line = 903;
+    F.line = 905;
     Temporary1 = kept__browser_u2139.bind(HEX3Aenv_536871040); Temporary1.ClP_0 = kept__browser_u2139; Temporary1.ClE_0 = HEX3Aenv_536871040;
     request_text__browser_u1630([71,69,84], [47,100,111,99,117,109,101,110,116], [], Temporary1);
   framePtr = F.prev;
@@ -35178,7 +35178,7 @@ function go__browser_u2515() {
 
   var F = {procname: "clicked.go", prev: framePtr, filename: "/root/.cache/adascript/cache-AA032B94006C240C/browser.nim", line: 0};
   framePtr = F;
-    F.line = 1012;
+    F.line = 1014;
     F.filename = "browser.nim";
     Temporary1 = show_tab__browser_u2142.bind(this.HEX3Aup); Temporary1.ClP_0 = show_tab__browser_u2142; Temporary1.ClE_0 = this.HEX3Aup;
     Temporary1(this.i1);
@@ -35190,7 +35190,7 @@ function go__browser_u2515() {
 function each__browser_u1783(name_p0, data_p1) {
   var F = {procname: "pick_file_data.each", prev: framePtr, filename: "/root/.cache/adascript/cache-AA032B94006C240C/browser.nim", line: 0};
   framePtr = F;
-    F.line = 702;
+    F.line = 704;
     F.filename = "browser.nim";
     this.handler0(cstrToNimstr(name_p0), cstrToNimstr(data_p1));
   framePtr = F.prev;
@@ -35203,16 +35203,16 @@ function pick_file_data__browser_u1777(handler_p0, accept_p1) {
 
   var F = {procname: "browser.pick_file_data", prev: framePtr, filename: "/root/.cache/adascript/cache-AA032B94006C240C/browser.nim", line: 0};
   framePtr = F;
-    F.line = 703;
+    F.line = 705;
     F.filename = "browser.nim";
     var HEX3Aenv_536871586 = null;
-    F.line = 703;
+    F.line = 705;
     HEX3Aenv_536871586 = {m_type: NTI536871259, handler0: null};
-    F.line = 700;
+    F.line = 702;
     HEX3Aenv_536871586.handler0 = handler_p0;
-    F.line = 703;
+    F.line = 705;
     Temporary1 = each__browser_u1783.bind(HEX3Aenv_536871586); Temporary1.ClP_0 = each__browser_u1783; Temporary1.ClE_0 = HEX3Aenv_536871586;
-    (function(a, h) { if (window.adascript_open) { window.adascript_open(a).then(function(r) { if (r && r.name) { window.adascriptLastFile = {name: r.name, path: r.path}; h(r.name, r.data); } }); return; } var i = document.createElement('input'); i.type = 'file'; if (a) i.accept = a; i.onchange = function() { var f = i.files[0]; if (!f) return; window.adascriptLastFile = {name: f.name}; var r = new FileReader(); r.onload = function() { var u = String(r.result); h(f.name, u.slice(u.indexOf(',') + 1)); }; r.readAsDataURL(f); }; i.click(); })(toJSStr(accept_p1), Temporary1);
+    (function(a, h) { if (window.adascript_open) { window.adascript_open(a).then(function(r) { if (r && r.name) { window.adascriptLastFile = {name: r.name, path: r.path}; h(r.name, r.data); } }); return; } function read(f, o) { window.adascriptLastFile = o; var r = new FileReader(); r.onload = function() { var u = String(r.result); h(f.name, u.slice(u.indexOf(',') + 1)); }; r.readAsDataURL(f); } if (window.showOpenFilePicker) { var x = a ? a.split(',').map(function(e) { return e.trim(); }).filter(function(e) { return e.charAt(0) === '.'; }) : []; window.showOpenFilePicker(x.length ? {types: [{description: x.join(' '), accept: {'application/octet-stream': x}}]} : {}).then(function(hs) { var fh = hs[0]; return fh.getFile().then(function(f) { read(f, {name: f.name, handle: fh}); }); }).catch(function(e) { if (!e || e.name !== 'AbortError') console.error(e); }); return; } var i = document.createElement('input'); i.type = 'file'; if (a) i.accept = a; i.onchange = function() { var f = i.files[0]; if (!f) return; window.adascriptLastFile = {name: f.name}; var r = new FileReader(); r.onload = function() { var u = String(r.result); h(f.name, u.slice(u.indexOf(',') + 1)); }; r.readAsDataURL(f); }; i.click(); })(toJSStr(accept_p1), Temporary1);
   framePtr = F.prev;
 
   
@@ -35273,7 +35273,7 @@ function untouched__browser_u2262() {
   var F = {procname: "document_buttons.untouched", prev: framePtr, filename: "/root/.cache/adascript/cache-AA032B94006C240C/browser.nim", line: 0};
   framePtr = F;
   BeforeRet: {
-    F.line = 919;
+    F.line = 921;
     F.filename = "browser.nim";
     if (!((((this.tabs1).length == 1) && !(this.tabs1[chckIndx(0, 0, (this.tabs1).length - 1)].dirty)) && eqStrings(this.tabs1[chckIndx(0, 0, (this.tabs1).length - 1)].current, []))) Temporary2 = false; else {      Temporary3 = first_shown__browser_u1939.bind(this); Temporary3.ClP_0 = first_shown__browser_u1939; Temporary3.ClE_0 = this;
       Temporary2 = eqStrings(this.tabs1[chckIndx(0, 0, (this.tabs1).length - 1)].shown, Temporary3());    }    if (!Temporary2) Temporary1 = false; else {      Temporary1 = page_alone__browser_u1828();    }    result_671090903 = Temporary1;
@@ -35290,11 +35290,11 @@ function go__browser_u2273() {
 
   var F = {procname: "open_tab.go", prev: framePtr, filename: "/root/.cache/adascript/cache-AA032B94006C240C/browser.nim", line: 0};
   framePtr = F;
-    F.line = 929;
+    F.line = 931;
     F.filename = "browser.nim";
     var Temporary1 = nimCopy(null, this.opened1, NTI671088926);
     this.HEX3Aup.tabs1.push(Temporary1);;
-    F.line = 930;
+    F.line = 932;
     Temporary2 = show_tab__browser_u2142.bind(this.HEX3Aup); Temporary2.ClP_0 = show_tab__browser_u2142; Temporary2.ClE_0 = this.HEX3Aup;
     Temporary2(((this.HEX3Aup.tabs1).length - 1));
   framePtr = F.prev;
@@ -35310,27 +35310,27 @@ function open_tab__browser_u2268(t_p0, data_p1, last_p2) {
 
   var F = {procname: "document_buttons.open_tab", prev: framePtr, filename: "/root/.cache/adascript/cache-AA032B94006C240C/browser.nim", line: 0};
   framePtr = F;
-    F.line = 926;
+    F.line = 928;
     F.filename = "browser.nim";
     var HEX3Aenv_536871089 = null;
-    F.line = 926;
+    F.line = 928;
     HEX3Aenv_536871089 = {m_type: NTI536870924, HEX3Aup: null, opened1: ({m_type: NTI671088926, shown: [], current: [], dirty: false, last_file: null, data: []})};
-    F.line = 925;
-    HEX3Aenv_536871089.HEX3Aup = this;
-    F.line = 926;
-    HEX3Aenv_536871089.opened1 = nimCopy(HEX3Aenv_536871089.opened1, t_p0, NTI671088926);
     F.line = 927;
+    HEX3Aenv_536871089.HEX3Aup = this;
+    F.line = 928;
+    HEX3Aenv_536871089.opened1 = nimCopy(HEX3Aenv_536871089.opened1, t_p0, NTI671088926);
+    F.line = 929;
     HEX3Aenv_536871089.opened1.data = nimCopy(null, data_p1, NTI33554449);
       Temporary1 = untouched__browser_u2262.bind(this); Temporary1.ClP_0 = untouched__browser_u2262; Temporary1.ClE_0 = this;
     if (Temporary1()) {
-    F.line = 932;
+    F.line = 934;
     this.tabs1 = nimCopy(null, [nimCopy(null, HEX3Aenv_536871089.opened1, NTI671088926)], NTI671089960);
-    F.line = 933;
+    F.line = 935;
     Temporary2 = show_tab__browser_u2142.bind(this); Temporary2.ClP_0 = show_tab__browser_u2142; Temporary2.ClE_0 = this;
     Temporary2(0);
     }
     else {
-      F.line = 935;
+      F.line = 937;
       Temporary3 = keep_shown__browser_u2135.bind(this); Temporary3.ClP_0 = keep_shown__browser_u2135; Temporary3.ClE_0 = this;
       Temporary4 = go__browser_u2273.bind(HEX3Aenv_536871089); Temporary4.ClP_0 = go__browser_u2273; Temporary4.ClE_0 = HEX3Aenv_536871089;
     Temporary3(last_p2, Temporary4);
@@ -35348,28 +35348,28 @@ function picked__browser_u2317(name_p0, data_p1) {
   framePtr = F;
   BeforeRet: {
     if (!(nsuStartsWith(data_p1, [85,49,70,77,97,88,82,108,73,71,90,118,99,109,49,104,100,67,65,122]))) {
-    F.line = 939;
+    F.line = 941;
     F.filename = "browser.nim";
     Label1: {
-      F.line = 939;
+      F.line = 941;
       var fmtRes_671090964 = [mnewString(0)];
-      F.line = 939;
+      F.line = 941;
       formatValue__browser_u446(fmtRes_671090964, 0, name_p0);
-      F.line = 939;
+      F.line = 941;
       fmtRes_671090964[0].push.apply(fmtRes_671090964[0], [32,105,115,32,110,111,116,32,97,32,100,97,116,97,98,97,115,101,32,102,105,108,101,46]);;
     };
     document_said__browser_u1867(fmtRes_671090964[0]);
-    F.line = 940;
+    F.line = 942;
     break BeforeRet;
     }
     
-    F.line = 941;
-    var t_671090970 = newDoc_Tab__browser_u1836(name_p0);
-    F.line = 942;
-    t_671090970.current = nimCopy(null, name_p0, NTI33554449);
     F.line = 943;
-    t_671090970.last_file = (window.adascriptLastFile || null);
+    var t_671090970 = newDoc_Tab__browser_u1836(name_p0);
     F.line = 944;
+    t_671090970.current = nimCopy(null, name_p0, NTI33554449);
+    F.line = 945;
+    t_671090970.last_file = (window.adascriptLastFile || null);
+    F.line = 946;
     Temporary2 = open_tab__browser_u2268.bind(this); Temporary2.ClP_0 = open_tab__browser_u2268; Temporary2.ClE_0 = this;
     Temporary2(t_671090970, data_p1, this.before_pick4);
   };
@@ -35436,7 +35436,7 @@ function bytes_of__browser_u2345(name_p0) {
   var F = {procname: "save_as.bytes_of", prev: framePtr, filename: "/root/.cache/adascript/cache-AA032B94006C240C/browser.nim", line: 0};
   framePtr = F;
   BeforeRet: {
-    F.line = 952;
+    F.line = 954;
     F.filename = "browser.nim";
     result_671090987 = nimCopy(null, this.answer0, NTI33554449);
     break BeforeRet;
@@ -35452,14 +35452,14 @@ function show_name__browser_u2088(name_p0) {
 
   var F = {procname: "document_buttons.show_name", prev: framePtr, filename: "/root/.cache/adascript/cache-AA032B94006C240C/browser.nim", line: 0};
   framePtr = F;
-    F.line = 857;
+    F.line = 859;
     F.filename = "browser.nim";
     this.tabs1[chckIndx(this.at2, 0, (this.tabs1).length - 1)].current = nimCopy(null, name_p0, NTI33554449);
-    F.line = 858;
-    this.tabs1[chckIndx(this.at2, 0, (this.tabs1).length - 1)].shown = nimCopy(null, name_p0, NTI33554449);
-    F.line = 859;
-    this.tabs1[chckIndx(this.at2, 0, (this.tabs1).length - 1)].dirty = false;
     F.line = 860;
+    this.tabs1[chckIndx(this.at2, 0, (this.tabs1).length - 1)].shown = nimCopy(null, name_p0, NTI33554449);
+    F.line = 861;
+    this.tabs1[chckIndx(this.at2, 0, (this.tabs1).length - 1)].dirty = false;
+    F.line = 862;
     Temporary1 = draw__browser_u1951.bind(this); Temporary1.ClP_0 = draw__browser_u1951; Temporary1.ClE_0 = this;
     Temporary1();
   framePtr = F.prev;
@@ -35472,19 +35472,19 @@ function saved__browser_u2331(name_p0) {
 
   var F = {procname: "document_buttons.saved", prev: framePtr, filename: "/root/.cache/adascript/cache-AA032B94006C240C/browser.nim", line: 0};
   framePtr = F;
-    F.line = 947;
+    F.line = 949;
     F.filename = "browser.nim";
     Temporary1 = show_name__browser_u2088.bind(this); Temporary1.ClP_0 = show_name__browser_u2088; Temporary1.ClE_0 = this;
     Temporary1(name_p0);
-    F.line = 948;
+    F.line = 950;
     Label2: {
-      F.line = 948;
+      F.line = 950;
       var fmtRes_671090977 = [mnewString(0)];
-      F.line = 948;
+      F.line = 950;
       fmtRes_671090977[0].push.apply(fmtRes_671090977[0], [83,97,118,101,100,32,97,115,32]);;
-      F.line = 948;
+      F.line = 950;
       formatValue__browser_u446(fmtRes_671090977, 0, name_p0);
-      F.line = 948;
+      F.line = 950;
       fmtRes_671090977[0].push.apply(fmtRes_671090977[0], [46]);;
     };
     document_said__browser_u1867(fmtRes_671090977[0]);
@@ -35501,16 +35501,16 @@ function save_as__browser_u2343(answer_p0) {
 
   var F = {procname: "document_buttons.save_as", prev: framePtr, filename: "/root/.cache/adascript/cache-AA032B94006C240C/browser.nim", line: 0};
   framePtr = F;
-    F.line = 954;
+    F.line = 956;
     F.filename = "browser.nim";
     var HEX3Aenv_536871157 = null;
-    F.line = 954;
+    F.line = 956;
     HEX3Aenv_536871157 = {m_type: NTI536870926, answer0: []};
-    F.line = 950;
+    F.line = 952;
     HEX3Aenv_536871157.answer0 = nimCopy(null, answer_p0, NTI33554449);
-    F.line = 953;
+    F.line = 955;
     var named_671090988 = nimCopy(null, this.tabs1[chckIndx(this.at2, 0, (this.tabs1).length - 1)].current, NTI33554449);
-    F.line = 954;
+    F.line = 956;
     if (!(eqStrings(named_671090988, []))) {
     Temporary1 = named_671090988;
     }
@@ -35534,14 +35534,14 @@ function write_as__browser_u2380(status_p0, answer_p1) {
   framePtr = F;
   BeforeRet: {
     if ((!((status_p0 == 200)) || eqStrings(answer_p1, []))) {
-    F.line = 958;
+    F.line = 960;
     F.filename = "browser.nim";
     document_said__browser_u1867([84,104,101,32,100,111,99,117,109,101,110,116,32,99,111,117,108,100,32,110,111,116,32,98,101,32,114,101,97,100,46]);
-    F.line = 959;
+    F.line = 961;
     break BeforeRet;
     }
     
-    F.line = 960;
+    F.line = 962;
     Temporary1 = save_as__browser_u2343.bind(this); Temporary1.ClP_0 = save_as__browser_u2343; Temporary1.ClE_0 = this;
     Temporary1(answer_p1);
   };
@@ -35553,7 +35553,7 @@ function write_as__browser_u2380(status_p0, answer_p1) {
 function written__browser_u1805(name_p0) {
   var F = {procname: "save_file_again.written", prev: framePtr, filename: "/root/.cache/adascript/cache-AA032B94006C240C/browser.nim", line: 0};
   framePtr = F;
-    F.line = 716;
+    F.line = 718;
     F.filename = "browser.nim";
     this.done0(cstrToNimstr(name_p0));
   framePtr = F.prev;
@@ -35564,7 +35564,7 @@ function written__browser_u1805(name_p0) {
 function nowhere__browser_u1807() {
   var F = {procname: "save_file_again.nowhere", prev: framePtr, filename: "/root/.cache/adascript/cache-AA032B94006C240C/browser.nim", line: 0};
   framePtr = F;
-    F.line = 718;
+    F.line = 720;
     F.filename = "browser.nim";
     this.none1();
   framePtr = F.prev;
@@ -35578,16 +35578,16 @@ function save_file_again__browser_u1796(data_p0, kind_p1, name_p2, done_p3, none
 
   var F = {procname: "browser.save_file_again", prev: framePtr, filename: "/root/.cache/adascript/cache-AA032B94006C240C/browser.nim", line: 0};
   framePtr = F;
-    F.line = 719;
+    F.line = 721;
     F.filename = "browser.nim";
     var HEX3Aenv_536871706 = null;
-    F.line = 719;
+    F.line = 721;
     HEX3Aenv_536871706 = {m_type: NTI536871326, done0: null, none1: null};
-    F.line = 714;
+    F.line = 716;
     HEX3Aenv_536871706.done0 = done_p3;
-    F.line = 714;
+    F.line = 716;
     HEX3Aenv_536871706.none1 = none_p4;
-    F.line = 719;
+    F.line = 721;
     Temporary1 = written__browser_u1805.bind(HEX3Aenv_536871706); Temporary1.ClP_0 = written__browser_u1805; Temporary1.ClE_0 = HEX3Aenv_536871706;
     Temporary2 = nowhere__browser_u1807.bind(HEX3Aenv_536871706); Temporary2.ClP_0 = nowhere__browser_u1807; Temporary2.ClE_0 = HEX3Aenv_536871706;
     (function(b, k, m, d, n) { var f = window.adascriptLastFile; if (f && f.own) { d(f.name); return; } if (f && f.path && window.adascript_write) { window.adascript_write(f.path, b).then(function(ok) { if (ok) d(f.name); else n(); }); return; } if (f && f.handle) { var t = atob(b), u = new Uint8Array(t.length); for (var j = 0; j < t.length; j++) u[j] = t.charCodeAt(j); f.handle.createWritable().then(function(w) { return w.write(new Blob([u], {type: k})).then(function() { return w.close(); }); }).then(function() { d(f.name); }).catch(function() { n(); }); return; } if (window.adascript_save_as || window.showSaveFilePicker) { n(); return; } var c = f ? f.name : m, t2 = atob(b), u2 = new Uint8Array(t2.length); for (var i = 0; i < t2.length; i++) u2[i] = t2.charCodeAt(i); var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([u2], {type: k})); a.download = c; document.body.appendChild(a); a.click(); a.remove(); window.adascriptLastFile = {name: c}; d(c); })(toJSStr(data_p0), toJSStr(kind_p1), toJSStr(name_p2), Temporary1, Temporary2);
@@ -35601,19 +35601,19 @@ function saved_again__browser_u2387(name_p0) {
 
   var F = {procname: "write_again.saved_again", prev: framePtr, filename: "/root/.cache/adascript/cache-AA032B94006C240C/browser.nim", line: 0};
   framePtr = F;
-    F.line = 969;
+    F.line = 971;
     F.filename = "browser.nim";
     Temporary1 = show_name__browser_u2088.bind(this.HEX3Aup); Temporary1.ClP_0 = show_name__browser_u2088; Temporary1.ClE_0 = this.HEX3Aup;
     Temporary1(name_p0);
-    F.line = 970;
+    F.line = 972;
     Label2: {
-      F.line = 970;
+      F.line = 972;
       var fmtRes_671091033 = [mnewString(0)];
-      F.line = 970;
+      F.line = 972;
       fmtRes_671091033[0].push.apply(fmtRes_671091033[0], [83,97,118,101,100,32,116,111,32]);;
-      F.line = 970;
+      F.line = 972;
       formatValue__browser_u446(fmtRes_671091033, 0, name_p0);
-      F.line = 970;
+      F.line = 972;
       fmtRes_671091033[0].push.apply(fmtRes_671091033[0], [46]);;
     };
     document_said__browser_u1867(fmtRes_671091033[0]);
@@ -35627,7 +35627,7 @@ function ask__browser_u2386() {
 
   var F = {procname: "write_again.ask", prev: framePtr, filename: "/root/.cache/adascript/cache-AA032B94006C240C/browser.nim", line: 0};
   framePtr = F;
-    F.line = 967;
+    F.line = 969;
     F.filename = "browser.nim";
     Temporary1 = save_as__browser_u2343.bind(this.HEX3Aup); Temporary1.ClP_0 = save_as__browser_u2343; Temporary1.ClE_0 = this.HEX3Aup;
     Temporary1(this.answer1);
@@ -35645,25 +35645,25 @@ function write_again__browser_u2383(status_p0, answer_p1) {
   var F = {procname: "document_buttons.write_again", prev: framePtr, filename: "/root/.cache/adascript/cache-AA032B94006C240C/browser.nim", line: 0};
   framePtr = F;
   BeforeRet: {
-    F.line = 963;
+    F.line = 965;
     F.filename = "browser.nim";
     var HEX3Aenv_536871205 = null;
-    F.line = 963;
+    F.line = 965;
     HEX3Aenv_536871205 = {m_type: NTI536870928, HEX3Aup: null, answer1: []};
-    F.line = 962;
+    F.line = 964;
     HEX3Aenv_536871205.answer1 = nimCopy(null, answer_p1, NTI33554449);
-    F.line = 962;
+    F.line = 964;
     HEX3Aenv_536871205.HEX3Aup = this;
     if ((!((status_p0 == 200)) || eqStrings(HEX3Aenv_536871205.answer1, []))) {
-    F.line = 964;
+    F.line = 966;
     document_said__browser_u1867([84,104,101,32,100,111,99,117,109,101,110,116,32,99,111,117,108,100,32,110,111,116,32,98,101,32,114,101,97,100,46]);
-    F.line = 965;
+    F.line = 967;
     break BeforeRet;
     }
     
-    F.line = 971;
+    F.line = 973;
     var named_671091039 = nimCopy(null, this.tabs1[chckIndx(this.at2, 0, (this.tabs1).length - 1)].current, NTI33554449);
-    F.line = 972;
+    F.line = 974;
     if (!(eqStrings(named_671091039, []))) {
     Temporary1 = named_671091039;
     }
@@ -35686,16 +35686,16 @@ function another_tab__browser_u2400() {
 
   var F = {procname: "document_buttons.another_tab", prev: framePtr, filename: "/root/.cache/adascript/cache-AA032B94006C240C/browser.nim", line: 0};
   framePtr = F;
-    F.line = 975;
+    F.line = 977;
     F.filename = "browser.nim";
     var last_671091041 = (window.adascriptLastFile || null);
-    F.line = 976;
-    forget_file__browser_u1808();
-    F.line = 977;
-    var t_671091042 = newDoc_Tab__browser_u1836([68,101,102,97,117,108,116,32,100,97,116,97]);
     F.line = 978;
-    t_671091042.last_file = (window.adascriptLastFile || null);
+    forget_file__browser_u1808();
     F.line = 979;
+    var t_671091042 = newDoc_Tab__browser_u1836([68,101,102,97,117,108,116,32,100,97,116,97]);
+    F.line = 980;
+    t_671091042.last_file = (window.adascriptLastFile || null);
+    F.line = 981;
     Temporary1 = open_tab__browser_u2268.bind(this); Temporary1.ClP_0 = open_tab__browser_u2268; Temporary1.ClE_0 = this;
     Temporary1(t_671091042, [], last_671091041);
   framePtr = F.prev;
@@ -35714,30 +35714,30 @@ function clicked__browser_u2463(e_p0) {
 
   var F = {procname: "document_buttons.clicked", prev: framePtr, filename: "/root/.cache/adascript/cache-AA032B94006C240C/browser.nim", line: 0};
   framePtr = F;
-    F.line = 1010;
+    F.line = 1012;
     F.filename = "browser.nim";
     var HEX3Aenv_536871039 = null;
-    F.line = 1010;
+    F.line = 1012;
     HEX3Aenv_536871039 = {m_type: NTI536870922, HEX3Aup: null, i1: 0};
-    F.line = 1003;
-    HEX3Aenv_536871039.HEX3Aup = this;
-    F.line = 1004;
-    var c_671091105 = click_of__browser_u1409(e_p0);
     F.line = 1005;
-    var closing_671091107 = on__browser_u1462(c_671091105, [46,100,111,99,45,116,97,98,45,99,108,111,115,101]);
+    HEX3Aenv_536871039.HEX3Aup = this;
     F.line = 1006;
+    var c_671091105 = click_of__browser_u1409(e_p0);
+    F.line = 1007;
+    var closing_671091107 = on__browser_u1462(c_671091105, [46,100,111,99,45,116,97,98,45,99,108,111,115,101]);
+    F.line = 1008;
     var tab_671091109 = on__browser_u1462(c_671091105, [46,100,111,99,45,116,97,98]);
     if (isSome__browser_u1875(closing_671091107)) {
-    F.line = 1008;
+    F.line = 1010;
     Temporary1 = close_tab__browser_u2403.bind(this); Temporary1.ClP_0 = close_tab__browser_u2403; Temporary1.ClE_0 = this;
     Temporary1(((number__browser_u581(get__browser_u1895(closing_671091107), [100,97,116,97,45,116,97,98])) | 0));
     }
     else {
     if (isSome__browser_u1875(tab_671091109)) {
-    F.line = 1010;
+    F.line = 1012;
     HEX3Aenv_536871039.i1 = ((number__browser_u581(get__browser_u1895(tab_671091109), [100,97,116,97,45,116,97,98])) | 0);
     if (!((HEX3Aenv_536871039.i1 == this.at2))) {
-    F.line = 1014;
+    F.line = 1016;
     Temporary2 = keep_shown__browser_u2135.bind(this); Temporary2.ClP_0 = keep_shown__browser_u2135; Temporary2.ClE_0 = this;
     Temporary3 = go__browser_u2515.bind(HEX3Aenv_536871039); Temporary3.ClP_0 = go__browser_u2515; Temporary3.ClE_0 = HEX3Aenv_536871039;
     Temporary2((window.adascriptLastFile || null), Temporary3);
@@ -35746,27 +35746,27 @@ function clicked__browser_u2463(e_p0) {
     }
     else {
     if (isSome__browser_u1875(on__browser_u1462(c_671091105, [35,100,111,99,45,108,111,97,100]))) {
-    F.line = 1016;
+    F.line = 1018;
     this.before_pick4 = (window.adascriptLastFile || null);
-    F.line = 1017;
+    F.line = 1019;
     Temporary4 = picked__browser_u2317.bind(this); Temporary4.ClP_0 = picked__browser_u2317; Temporary4.ClE_0 = this;
     pick_file_data__browser_u1777(Temporary4, [46,100,98,44,46,115,113,108,105,116,101,44,46,115,113,108,105,116,101,51]);
     }
     else {
     if (isSome__browser_u1875(on__browser_u1462(c_671091105, [35,100,111,99,45,115,97,118,101,45,97,115]))) {
-    F.line = 1019;
+    F.line = 1021;
     Temporary5 = write_as__browser_u2380.bind(this); Temporary5.ClP_0 = write_as__browser_u2380; Temporary5.ClE_0 = this;
     request_text__browser_u1630([71,69,84], [47,100,111,99,117,109,101,110,116], [], Temporary5);
     }
     else {
     if (isSome__browser_u1875(on__browser_u1462(c_671091105, [35,100,111,99,45,115,97,118,101]))) {
-    F.line = 1021;
+    F.line = 1023;
     Temporary6 = write_again__browser_u2383.bind(this); Temporary6.ClP_0 = write_again__browser_u2383; Temporary6.ClE_0 = this;
     request_text__browser_u1630([71,69,84], [47,100,111,99,117,109,101,110,116], [], Temporary6);
     }
     else {
     if ((isSome__browser_u1875(on__browser_u1462(c_671091105, [35,100,111,99,45,110,101,119])) || isSome__browser_u1875(on__browser_u1462(c_671091105, [46,100,111,99,45,116,97,98,45,97,100,100])))) {
-    F.line = 1023;
+    F.line = 1025;
     Temporary7 = another_tab__browser_u2400.bind(this); Temporary7.ClP_0 = another_tab__browser_u2400; Temporary7.ClE_0 = this;
     Temporary7();
     }
@@ -35783,28 +35783,28 @@ function document_buttons__browser_u1865(file_p0) {
 
   var F = {procname: "browser.document_buttons", prev: framePtr, filename: "/root/.cache/adascript/cache-AA032B94006C240C/browser.nim", line: 0};
   framePtr = F;
-    F.line = 827;
+    F.line = 829;
     F.filename = "browser.nim";
     var HEX3Aenv_536870978 = null;
-    F.line = 827;
-    HEX3Aenv_536870978 = {m_type: NTI536870916, placed0: false, tabs1: [], at2: 0, file3: [], before_pick4: null};
-    F.line = 808;
-    HEX3Aenv_536870978.file3 = nimCopy(null, file_p0, NTI33554449);
-    F.line = 827;
-    HEX3Aenv_536870978.tabs1 = nimCopy(null, [newDoc_Tab__browser_u1836([68,101,102,97,117,108,116,32,100,97,116,97])], NTI671089960);
-    F.line = 828;
-    HEX3Aenv_536870978.at2 = 0;
     F.line = 829;
+    HEX3Aenv_536870978 = {m_type: NTI536870916, placed0: false, tabs1: [], at2: 0, file3: [], before_pick4: null};
+    F.line = 810;
+    HEX3Aenv_536870978.file3 = nimCopy(null, file_p0, NTI33554449);
+    F.line = 829;
+    HEX3Aenv_536870978.tabs1 = nimCopy(null, [newDoc_Tab__browser_u1836([68,101,102,97,117,108,116,32,100,97,116,97])], NTI671089960);
+    F.line = 830;
+    HEX3Aenv_536870978.at2 = 0;
+    F.line = 831;
     HEX3Aenv_536870978.placed0 = false;
-    F.line = 867;
+    F.line = 869;
     Temporary1 = loaded__browser_u2090.bind(HEX3Aenv_536870978); Temporary1.ClP_0 = loaded__browser_u2090; Temporary1.ClE_0 = HEX3Aenv_536870978;
     window.addEventListener("load", Temporary1, false);
-    F.line = 892;
+    F.line = 894;
     Temporary2 = heard__browser_u2124.bind(HEX3Aenv_536870978); Temporary2.ClP_0 = heard__browser_u2124; Temporary2.ClE_0 = HEX3Aenv_536870978;
     listen_to_server__browser_u1587([47,101,118,101,110,116,115], Temporary2);
-    F.line = 921;
+    F.line = 923;
     HEX3Aenv_536870978.before_pick4 = null;
-    F.line = 1025;
+    F.line = 1027;
     Temporary3 = clicked__browser_u2463.bind(HEX3Aenv_536870978); Temporary3.ClP_0 = clicked__browser_u2463; Temporary3.ClE_0 = HEX3Aenv_536870978;
     listen__browser_u1523([99,108,105,99,107], Temporary3);
   framePtr = F.prev;
